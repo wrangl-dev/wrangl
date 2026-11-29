@@ -3,6 +3,7 @@ import { ChainTicker } from '../components/site/chain-ticker';
 import { HeroChainCanvas } from '../components/site/hero-chain-canvas';
 import { HeroStage } from '../components/site/hero-stage';
 import { HomeInstall } from '../components/site/home-install';
+import { HomeResearch } from '../components/site/home-research';
 import { PoolList } from '../components/site/pool-list';
 import { TokenCa } from '../components/site/token-ca';
 import {
@@ -130,6 +131,8 @@ export function HomePage() {
             </div>
           </div>
         </section>
+
+        <HomeResearch />
 
         <section className="block" id="flagship" aria-labelledby="flag-title">
           <div className="wrap">

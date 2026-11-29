@@ -1160,6 +1160,72 @@ body {
   font-size: 15px;
 }
 
+/* Home research sections: a grid straight under a section's sub line. */
+:where(.site) .sub + .wgrid,
+:where(.site) .sub + .agent-wall {
+  margin-top: 32px;
+}
+
+:where(.site) .w.ask .ask-prompt {
+  margin-top: 8px;
+  color: var(--text);
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+:where(.site) .agent-wall {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 700px) {
+  :where(.site) .agent-wall {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  :where(.site) .agent-wall {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+:where(.site) .agent-wall li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* The registry icons are single-colour; a mask paints them in the text colour. */
+:where(.site) .agent-mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background-color: var(--text);
+  mask: var(--icon) center / contain no-repeat;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+}
+
+:where(.site) .agent-more {
+  margin-top: 20px;
+  font-size: 15px;
+}
+
+:where(.site) .agent-more a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
 :where(.site) .checks {
   margin-top: auto;
   display: flex;

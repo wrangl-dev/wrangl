@@ -162,7 +162,8 @@ export function App({ store = chatStore, pickFolder }: Props) {
         projects={projects}
         activeId={activeId}
         activeChatId={activeChatId}
-        chatsOf={(id) => store.list(id)}
+        // A new chat without a message is the draft row, not a listed chat.
+        chatsOf={(id) => store.list(id).filter((c) => !store.isEmpty(c.id))}
         isBusy={(id) => store.busy(id)}
         onSelect={selectProject}
         onSelectChat={selectChat}

@@ -287,6 +287,36 @@ describe('ChatHome', () => {
     );
   });
 
+  it('a new chat starts its agent at once, so its options show before any message', async () => {
+    const { unmount } = render(<Harness project={project} />);
+    await screen.findByRole('button', { name: /Fake Agent/ });
+    await vi.waitFor(() => expect(calls.map((c) => c.cmd)).toEqual(['start']));
+    act(() =>
+      push({
+        kind: 'config',
+        options: [
+          {
+            id: 'mode',
+            name: 'Mode',
+            category: 'mode',
+            type: 'select',
+            currentValue: 'default',
+            options: [
+              { value: 'default', name: 'Default' },
+              { value: 'bypassPermissions', name: 'Bypass Permissions' },
+            ],
+          },
+        ],
+        modes: null,
+      }),
+    );
+    expect(screen.getByRole('combobox', { name: 'Mode' })).toHaveValue('default');
+
+    // Leaving without a message closes the chat and its agent.
+    unmount();
+    await vi.waitFor(() => expect(calls.map((c) => c.cmd)).toContain('stop'));
+  });
+
   it('cannot send without a project', async () => {
     render(<Harness project={null} />);
     await screen.findByRole('button', { name: /Fake Agent/ });

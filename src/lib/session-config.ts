@@ -38,17 +38,28 @@ export function choicesOf(option: ConfigOption): ConfigChoice[] {
   return (option.options ?? []).flatMap((c) => ('group' in c ? c.options : [c]));
 }
 
-const ORDER = ['model', 'thought_level', 'model_config', 'mode'];
+const ORDER = ['model', 'thought_level', 'mode'];
 
-/** Options the composer can show (select and on/off), model first, then effort, then mode. */
-export function visibleOptions(options: ConfigOption[]): ConfigOption[] {
-  const rank = (o: ConfigOption) => {
-    const i = ORDER.indexOf(o.category ?? '');
-    return i === -1 ? ORDER.length : i;
+const showable = (o: ConfigOption) =>
+  (o.type === 'select' && choicesOf(o).length > 1) || o.type === 'boolean';
+const rank = (o: ConfigOption) => {
+  const i = ORDER.indexOf(o.category ?? '');
+  return i === -1 ? ORDER.length : i;
+};
+
+/**
+ * The options the composer can show, split like Claude's: model, effort and mode in the bar,
+ * everything else (fast mode, extra model settings, an agent's own switches) under "More".
+ */
+export function splitOptions(options: ConfigOption[]): {
+  main: ConfigOption[];
+  more: ConfigOption[];
+} {
+  const shown = options.filter(showable);
+  return {
+    main: shown.filter((o) => rank(o) < ORDER.length).sort((a, b) => rank(a) - rank(b)),
+    more: shown.filter((o) => rank(o) === ORDER.length),
   };
-  return options
-    .filter((o) => (o.type === 'select' && choicesOf(o).length > 1) || o.type === 'boolean')
-    .sort((a, b) => rank(a) - rank(b));
 }
 
 /** True when the modes deserve their own picker: the agent has no `mode` config option. */

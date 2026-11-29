@@ -1,4 +1,5 @@
 import { Fragment, type KeyboardEvent, useRef, useState } from 'react';
+import { FeatureClip } from '../components/site/feature-clip';
 import { PoolList } from '../components/site/pool-list';
 import agentData from '../data/acp-agents.json';
 import { formatBlock, formatGas } from '../lib/chain';
@@ -11,26 +12,36 @@ import { useNewPools } from '../lib/use-new-pools';
 const coreRows = [
   {
     num: '01 · Agents',
+    clip: '01-agents',
+    alt: 'Picking Claude from the agent list in Wrangl',
     title: 'Every ACP agent, one picker',
     text: 'Claude, Codex, Gemini CLI and the rest of the public ACP Registry. Wrangl installs the one you pick (npx, uvx or a native build, checked against its checksum) and starts it in your project.',
   },
   {
     num: '02 · Chat',
+    clip: '02-chat',
+    alt: 'An agent answering in the Wrangl chat with its tool calls',
     title: 'A chat that shows its work',
     text: 'Answers stream in as Markdown. Thoughts, tool calls with their status and the plan appear as the agent works. Stop a turn at any time.',
   },
   {
     num: '03 · Approvals',
+    clip: '03-approvals',
+    alt: 'A permission card asking to allow a command',
     title: 'You say yes first',
     text: 'When an agent wants to run a command or change a file, a card asks you to allow or deny it. Sign-ins that need a terminal open right in the chat.',
   },
   {
     num: '04 · Projects',
+    clip: '04-projects',
+    alt: 'Switching between two projects in the Wrangl sidebar',
     title: 'Projects keep their own chats and terminals',
     text: 'Open a folder as a project. Its chats are listed under it, its terminals start in it, and switching projects never stops an agent or a shell.',
   },
   {
     num: '05 · Terminals',
+    clip: '05-terminals',
+    alt: 'Opening the terminal under the chat and running a command',
     title: 'A real terminal, a shortcut away',
     text: 'PowerShell, zsh or bash in tabs under the chat, toggled with Ctrl+`. Hidden terminals keep running.',
   },
@@ -271,6 +282,7 @@ export function FeaturesPage() {
                     <h3>{row.title}</h3>
                     <p>{row.text}</p>
                   </div>
+                  <FeatureClip name={row.clip} alt={row.alt} />
                 </div>
               ))}
             </section>

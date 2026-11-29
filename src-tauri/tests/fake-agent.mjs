@@ -97,7 +97,9 @@ createInterface({ input: process.stdin }).on('line', (line) => {
       else
         send({
           id: msg.id,
-          result: withConfig ? { sessionId: 's1', configOptions: configOptions(), modes } : { sessionId: 's1' },
+          result: withConfig
+            ? { sessionId: 's1', configOptions: configOptions(), modes }
+            : { sessionId: 's1' },
         });
       break;
     case 'session/set_config_option':

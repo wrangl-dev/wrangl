@@ -26,25 +26,57 @@ const coreRows = [
     text: 'Answers stream in as Markdown. Thoughts, tool calls with their status and the plan appear as the agent works. Stop a turn at any time.',
   },
   {
-    num: '03 · Approvals',
-    clip: '03-approvals',
-    alt: 'A permission card asking to allow a command',
-    title: 'You say yes first',
-    text: 'When an agent wants to run a command or change a file, a card asks you to allow or deny it. Sign-ins that need a terminal open right in the chat.',
-  },
-  {
-    num: '04 · Projects',
+    num: '03 · Projects',
     clip: '04-projects',
     alt: 'Switching between two projects in the Wrangl sidebar',
     title: 'Projects keep their own chats and terminals',
     text: 'Open a folder as a project. Its chats are listed under it, its terminals start in it, and switching projects never stops an agent or a shell.',
   },
   {
-    num: '05 · Terminals',
+    num: '04 · Terminals',
     clip: '05-terminals',
     alt: 'Opening the terminal under the chat and running a command',
     title: 'A real terminal, a shortcut away',
     text: 'PowerShell, zsh or bash in tabs under the chat, toggled with Ctrl+`. Hidden terminals keep running.',
+  },
+];
+
+/** The chain tools people ask for most, each recorded from the app with a plain question. */
+const cryptoRows = [
+  {
+    num: '01 · Token check',
+    clip: 't-safe',
+    alt: 'Asked if a token is safe to buy, the agent runs a full token check and test sells',
+    title: 'Is this token safe?',
+    text: 'One question runs the whole check: owner and mint powers in the contract, holders, burned supply, the main pool’s trading and a test sell. Facts and risks, not advice.',
+  },
+  {
+    num: '02 · Launches',
+    clip: 't-launches',
+    alt: 'Asked for the newest Pons launches, the agent lists five with price, liquidity and volume',
+    title: 'See what just launched',
+    text: 'The newest coins on Pons, Clanker, Virtuals or any DEX on the chain, with their age, liquidity, volume and early buys and sells.',
+  },
+  {
+    num: '03 · Trades',
+    clip: 't-sellers',
+    alt: 'Asked who sold the most in a pool, the agent ranks the top sellers',
+    title: 'Find out who is selling',
+    text: 'The latest trades of a pool, ranked by wallet: the biggest sellers and buyers, whales, bots, a developer cashing out.',
+  },
+  {
+    num: '04 · Quotes',
+    clip: 't-quote',
+    alt: 'Asked how much PONS 50 USDG buys, the agent quotes the swap without signing anything',
+    title: 'Price a trade before you make it',
+    text: 'Quotes across the chain’s DEXes through KyberSwap: what you get, the price impact and the route. Nothing is signed.',
+  },
+  {
+    num: '05 · Your wallet',
+    clip: 't-buy',
+    alt: 'Asked to buy PONS, the agent finds no wallet connected and stops before anything is signed',
+    title: 'It stops at your wallet',
+    text: 'Ask it to buy and the agent checks the token and prepares the swap. Nothing moves until you sign in your own wallet.',
   },
 ];
 
@@ -85,8 +117,6 @@ type Tool = {
   name: string;
   mode: 'read' | 'asks you';
   text: string;
-  /** A recording of an agent answering a plain question with this tool, in public/features. */
-  clip?: Clip;
 };
 
 type ToolGroup = { title: string; tools: Tool[] };
@@ -97,10 +127,6 @@ const toolGroups: ToolGroup[] = [
     tools: [
       {
         name: 'chain_status',
-        clip: {
-          name: 't-status',
-          alt: 'Asked if Robinhood Chain is up, the agent checks it and gives the latest block and gas',
-        },
         mode: 'read',
         text: 'Chain id, latest block, gas price, and which RPC answered.',
       },
@@ -111,19 +137,11 @@ const toolGroups: ToolGroup[] = [
       },
       {
         name: 'chain_balance',
-        clip: {
-          name: 't-holds',
-          alt: 'Asked what an address holds, the agent finds it is the PONS/USDG pool and lists its balances',
-        },
         mode: 'read',
         text: 'ETH and token balances of any address. Watch-only.',
       },
       {
         name: 'chain_tx',
-        clip: {
-          name: 't-tx',
-          alt: 'Asked about a transaction, the agent explains a bot selling PONS for USDG',
-        },
         mode: 'read',
         text: 'A transaction and its receipt: status, from, to, value, gas, method.',
       },
@@ -144,10 +162,6 @@ const toolGroups: ToolGroup[] = [
     tools: [
       {
         name: 'token_report',
-        clip: {
-          name: 't-safe',
-          alt: 'Asked if a token is safe to buy, the agent runs a full token check and test sells',
-        },
         mode: 'read',
         text: 'A full token check in one call: contract facts, burned supply, holders, developer, the main pool’s trading and a list of risk flags. Facts, not advice.',
       },
@@ -163,10 +177,6 @@ const toolGroups: ToolGroup[] = [
       },
       {
         name: 'pools_trending',
-        clip: {
-          name: '02-chat',
-          alt: 'Asked what is trending, the agent answers with a table of pools',
-        },
         mode: 'read',
         text: 'What is trending right now, over 5 minutes, 1 hour, 6 hours or 24 hours.',
       },
@@ -177,10 +187,6 @@ const toolGroups: ToolGroup[] = [
       },
       {
         name: 'launches',
-        clip: {
-          name: 't-launches',
-          alt: 'Asked for the newest Pons launches, the agent lists five with price, liquidity and volume',
-        },
         mode: 'read',
         text: 'The newest pools, on every DEX or on one launchpad such as Pons.',
       },
@@ -196,19 +202,11 @@ const toolGroups: ToolGroup[] = [
       },
       {
         name: 'pool_trades',
-        clip: {
-          name: 't-sellers',
-          alt: 'Asked who sold the most in a pool, the agent ranks the top sellers',
-        },
         mode: 'read',
         text: 'Up to 300 latest trades: the biggest buyers and sellers, whales, bots, a developer selling.',
       },
       {
         name: 'price_chart',
-        clip: {
-          name: 't-chart',
-          alt: 'Asked how the PONS price moved today, the agent reads hourly candles',
-        },
         mode: 'read',
         text: 'Price candles by minute, hour or day, with the high, the low and the drop from the high.',
       },
@@ -229,10 +227,6 @@ const toolGroups: ToolGroup[] = [
     tools: [
       {
         name: 'wallet_address',
-        clip: {
-          name: 't-buy',
-          alt: 'Asked to buy PONS, the agent finds no wallet connected and stops before anything is signed',
-        },
         mode: 'read',
         text: 'The address you connected, or that none is.',
       },
@@ -243,10 +237,6 @@ const toolGroups: ToolGroup[] = [
       },
       {
         name: 'swap_quote',
-        clip: {
-          name: 't-quote',
-          alt: 'Asked how much PONS 50 USDG buys, the agent quotes the swap without signing anything',
-        },
         mode: 'read',
         text: 'Prices a swap across the chain’s DEXes through KyberSwap: amount out, USD value, price impact, route.',
       },
@@ -282,6 +272,22 @@ const guards = [
     text: "When the agent's turn ends or you disconnect, its waiting proposals are rejected.",
   },
 ];
+
+type FeatureRow = { num: string; clip: string; alt: string; title: string; text: string };
+
+/** Feature rows: the text on one side, a recording of the app on the other. */
+function FeatureRows({ rows, onOpen }: { rows: FeatureRow[]; onOpen: (clip: Clip) => void }) {
+  return rows.map((row) => (
+    <div className="row" key={row.num}>
+      <div>
+        <p className="num">{row.num}</p>
+        <h3>{row.title}</h3>
+        <p>{row.text}</p>
+      </div>
+      <FeatureClip name={row.clip} alt={row.alt} onOpen={onOpen} />
+    </div>
+  ));
+}
 
 function AgentList() {
   return (
@@ -411,16 +417,7 @@ export function FeaturesPage() {
             </section>
 
             <section className="core" aria-label="Core features">
-              {coreRows.map((row) => (
-                <div className="row" key={row.num}>
-                  <div>
-                    <p className="num">{row.num}</p>
-                    <h3>{row.title}</h3>
-                    <p>{row.text}</p>
-                  </div>
-                  <FeatureClip name={row.clip} alt={row.alt} onOpen={setOpenClip} />
-                </div>
-              ))}
+              <FeatureRows rows={coreRows} onOpen={setOpenClip} />
             </section>
 
             <section className="more" aria-labelledby="more-title">
@@ -492,6 +489,10 @@ export function FeaturesPage() {
               </div>
             </section>
 
+            <section className="core" aria-label="What agents do on Robinhood Chain">
+              <FeatureRows rows={cryptoRows} onOpen={setOpenClip} />
+            </section>
+
             <section className="tools" aria-labelledby="tools-title">
               <p className="kicker">Tools every agent gets</p>
               <h2 id="tools-title">{toolsHeading}</h2>
@@ -504,15 +505,12 @@ export function FeaturesPage() {
                     <th scope="col">tool</th>
                     <th scope="col">mode</th>
                     <th scope="col">what it returns</th>
-                    <th scope="col">
-                      <span className="sr-only">demo</span>
-                    </th>
                   </tr>
                 </thead>
                 {toolGroups.map((g) => (
                   <tbody key={g.title}>
                     <tr className="group">
-                      <th scope="colgroup" colSpan={4}>
+                      <th scope="colgroup" colSpan={3}>
                         {g.title}
                       </th>
                     </tr>
@@ -521,17 +519,6 @@ export function FeaturesPage() {
                         <td>{t.name}</td>
                         <td className={t.mode === 'read' ? 'ro' : 'gate'}>{t.mode}</td>
                         <td>{t.text}</td>
-                        <td>
-                          {t.clip && (
-                            <button
-                              type="button"
-                              className="demo"
-                              onClick={() => setOpenClip(t.clip ?? null)}
-                            >
-                              ▶ demo<span className="sr-only">: {t.clip.alt}</span>
-                            </button>
-                          )}
-                        </td>
                       </tr>
                     ))}
                   </tbody>

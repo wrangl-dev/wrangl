@@ -121,7 +121,54 @@ body {
 :where(.site) .nav-cta {
   margin-left: auto;
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 4px;
+}
+
+:where(.site) .nav-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--muted);
+  transition:
+    color 150ms,
+    background-color 150ms;
+}
+
+:where(.site) .nav-icon:hover {
+  color: var(--text);
+  background: var(--graphite);
+}
+
+:where(.site) .nav-icon:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+:where(.site) .nav-icon .brand-mark {
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+}
+
+:where(.site) .nav-icon + .btn {
+  margin-left: 6px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 @media (min-width: 768px) {
@@ -982,6 +1029,11 @@ body {
   font-family: var(--mono);
   font-size: 12px;
   color: var(--dim);
+}
+
+:where(.site) .live-pools {
+  min-height: 0;
+  margin-top: 32px;
 }
 
 :where(.site) .pools {

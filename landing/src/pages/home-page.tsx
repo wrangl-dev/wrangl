@@ -3,7 +3,7 @@ import { ChainTicker } from '../components/site/chain-ticker';
 import { HeroChainCanvas } from '../components/site/hero-chain-canvas';
 import { HeroStage } from '../components/site/hero-stage';
 import { HomeInstall } from '../components/site/home-install';
-import { HomeResearch } from '../components/site/home-research';
+import { AgentsSection, AskSection, SignSection } from '../components/site/home-research';
 import { PoolList } from '../components/site/pool-list';
 import { TokenCa } from '../components/site/token-ca';
 import {
@@ -95,44 +95,26 @@ export function HomePage() {
           </div>
         </section>
 
-        <section className="block" id="install" aria-labelledby="install-title">
-          <div className="wrap install">
-            <div>
-              <p className="kicker">Install</p>
-              <h2 id="install-title">One line. Or the installer.</h2>
-              <p className="sub">
-                The script downloads the latest release from GitHub and installs it for your user,
-                no admin rights needed. The app then updates itself.
-              </p>
-              <div className="dl-row">
-                <a className="btn" href={DOWNLOAD_URLS.macArm}>
-                  macOS Apple silicon
-                </a>
-                <a className="btn" href={DOWNLOAD_URLS.macIntel}>
-                  macOS Intel
-                </a>
-                <a className="btn" href={DOWNLOAD_URLS.windows}>
-                  Windows .exe
-                </a>
-                <a className="btn" href={DOWNLOAD_URLS.linux}>
-                  Linux AppImage
-                </a>
-              </div>
-            </div>
-            <HomeInstall />
-            <div className="howto">
-              <a className="btn btn-primary" href="/install/">
-                How to install →
-              </a>
-              <span>
-                Step by step for macOS, Windows and Linux, plus Robinhood Chain RPC and wallet
-                setup.
-              </span>
+        <AskSection />
+
+        <section className="block" id="live" aria-labelledby="live-title">
+          <div className="wrap">
+            <p className="kicker">Live</p>
+            <h2 id="live-title">New pools on Robinhood Chain, right now</h2>
+            <p className="sub">
+              The same list your agent reads with chain_new_pools. Ask it to check any of them
+              before you buy.
+            </p>
+            <div className="f live-pools">
+              <span className="tag">chain_new_pools · live</span>
+              <PoolList state={pools} heading="pool" ariaLive />
             </div>
           </div>
         </section>
 
-        <HomeResearch />
+        <AgentsSection />
+
+        <SignSection />
 
         <section className="block" id="flagship" aria-labelledby="flag-title">
           <div className="wrap">
@@ -203,33 +185,29 @@ export function HomePage() {
               </div>
               <div className="flag">
                 <article className="f f-a">
-                  <span className="tag">chain_new_pools · live</span>
+                  <span className="tag">chain tools</span>
                   <h4>Agents read Robinhood Chain</h4>
                   <p>
                     Token owner, mint and pause functions, proxies, balances, transactions and the
                     newest pools. Through your RPC, read-only.
                   </p>
-                  <PoolList state={pools} heading="pool" ariaLive />
+                  <div className="checks">
+                    <span>chain_token</span>
+                    <span>token_report</span>
+                    <span>chain_balance</span>
+                    <span>chain_tx</span>
+                    <span>pool_trades</span>
+                    <span>token_prices</span>
+                  </div>
                 </article>
 
                 <article className="f f-b">
-                  <span className="tag">wallet_send_transaction</span>
-                  <h4>You sign every trade</h4>
+                  <span className="tag">watchlist_add</span>
+                  <h4>A watchlist with alerts</h4>
                   <p>
-                    Agents propose. Wrangl simulates and flags risky approvals. Your wallet
-                    confirms.
+                    Tell an agent which tokens to watch, with an optional price alert. Watched
+                    tokens are also checked for your portfolio.
                   </p>
-                  <div className="flow">
-                    <div>
-                      <i>1</i>Agent proposes swap
-                    </div>
-                    <div>
-                      <i>2</i>Simulated · approvals checked
-                    </div>
-                    <div>
-                      <i>3</i>Confirmed in your wallet
-                    </div>
-                  </div>
                 </article>
 
                 <article className="f f-c">
@@ -274,6 +252,43 @@ export function HomePage() {
               <a className="btn" href="/features/">
                 All features →
               </a>
+            </div>
+          </div>
+        </section>
+
+        <section className="block" id="install" aria-labelledby="install-title">
+          <div className="wrap install">
+            <div>
+              <p className="kicker">Install</p>
+              <h2 id="install-title">One line. Or the installer.</h2>
+              <p className="sub">
+                The script downloads the latest release from GitHub and installs it for your user,
+                no admin rights needed. The app then updates itself.
+              </p>
+              <div className="dl-row">
+                <a className="btn" href={DOWNLOAD_URLS.macArm}>
+                  macOS Apple silicon
+                </a>
+                <a className="btn" href={DOWNLOAD_URLS.macIntel}>
+                  macOS Intel
+                </a>
+                <a className="btn" href={DOWNLOAD_URLS.windows}>
+                  Windows .exe
+                </a>
+                <a className="btn" href={DOWNLOAD_URLS.linux}>
+                  Linux AppImage
+                </a>
+              </div>
+            </div>
+            <HomeInstall />
+            <div className="howto">
+              <a className="btn btn-primary" href="/install/">
+                How to install →
+              </a>
+              <span>
+                Step by step for macOS, Windows and Linux, plus Robinhood Chain RPC and wallet
+                setup.
+              </span>
             </div>
           </div>
         </section>

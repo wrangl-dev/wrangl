@@ -1,4 +1,4 @@
-/** Home sections under Install: what to ask, which agents, and who signs. */
+/** Home sections: what to ask, which agents, and who signs. */
 
 /** Prompts that each map to a tool every agent gets in Wrangl. */
 const ASKS = [
@@ -44,70 +44,76 @@ const SAFETY = [
   },
 ];
 
-export function HomeResearch() {
+export function AskSection() {
   return (
-    <>
-      <section className="block" id="ask" aria-labelledby="ask-title">
-        <div className="wrap">
-          <p className="kicker">Research</p>
-          <h2 id="ask-title">What you can ask</h2>
-          <p className="sub">
-            Every agent you open gets the same Robinhood Chain tools. Type the question the way
-            you'd ask a friend.
-          </p>
-          <div className="wgrid">
-            {ASKS.map((a) => (
-              <div className="w ask" key={a.tool}>
-                <span className="i">{a.tool}</span>
-                <p className="ask-prompt">"{a.prompt}"</p>
-              </div>
-            ))}
-          </div>
+    <section className="block" id="ask" aria-labelledby="ask-title">
+      <div className="wrap">
+        <p className="kicker">Research</p>
+        <h2 id="ask-title">What you can ask</h2>
+        <p className="sub">
+          Every agent you open gets the same Robinhood Chain tools. Type the question the way you'd
+          ask a friend.
+        </p>
+        <div className="wgrid">
+          {ASKS.map((a) => (
+            <div className="w ask" key={a.tool}>
+              <span className="i">{a.tool}</span>
+              <p className="ask-prompt">"{a.prompt}"</p>
+            </div>
+          ))}
         </div>
-      </section>
+      </div>
+    </section>
+  );
+}
 
-      <section className="block" id="agents" aria-labelledby="agents-title">
-        <div className="wrap">
-          <p className="kicker">Agents</p>
-          <h2 id="agents-title">Bring the agent you already use</h2>
-          <p className="sub">
-            Wrangl runs 40+ agents from the open ACP Registry. Sign in with your own account.
-            Nothing is billed through Wrangl.
-          </p>
-          <ul className="agent-wall" aria-label="Some of the agents Wrangl runs">
-            {AGENTS.map((a) => (
-              <li key={a.id}>
-                <span
-                  className="agent-mark"
-                  aria-hidden="true"
-                  style={{ ['--icon' as string]: `url(/logos/agents/${a.id}.svg)` }}
-                />
-                <span>{a.name}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="agent-more">
-            <a href="/features/">See all agents →</a>
-          </p>
-        </div>
-      </section>
+export function AgentsSection() {
+  return (
+    <section className="block" id="agents" aria-labelledby="agents-title">
+      <div className="wrap">
+        <p className="kicker">Agents</p>
+        <h2 id="agents-title">Bring the agent you already use</h2>
+        <p className="sub">
+          Wrangl runs 40+ agents from the open ACP Registry. Sign in with your own account. Nothing
+          is billed through Wrangl.
+        </p>
+        <ul className="agent-wall" aria-label="Some of the agents Wrangl runs">
+          {AGENTS.map((a) => (
+            <li key={a.id}>
+              <span
+                className="agent-mark"
+                aria-hidden="true"
+                style={{ ['--icon' as string]: `url(/logos/agents/${a.id}.svg)` }}
+              />
+              <span>{a.name}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="agent-more">
+          <a href="/features/">See all agents →</a>
+        </p>
+      </div>
+    </section>
+  );
+}
 
-      <section className="block" id="sign" aria-labelledby="sign-title">
-        <div className="wrap">
-          <p className="kicker">Safety</p>
-          <h2 id="sign-title">You sign every trade</h2>
-          <p className="sub">Agents can research and propose. They can't spend.</p>
-          <div className="wgrid">
-            {SAFETY.map((s) => (
-              <div className="w" key={s.tag}>
-                <span className="i">{s.tag}</span>
-                <h4>{s.title}</h4>
-                <p>{s.body}</p>
-              </div>
-            ))}
-          </div>
+export function SignSection() {
+  return (
+    <section className="block" id="sign" aria-labelledby="sign-title">
+      <div className="wrap">
+        <p className="kicker">Safety</p>
+        <h2 id="sign-title">You sign every trade</h2>
+        <p className="sub">Agents can research and propose. They can't spend.</p>
+        <div className="wgrid">
+          {SAFETY.map((s) => (
+            <div className="w" key={s.tag}>
+              <span className="i">{s.tag}</span>
+              <h4>{s.title}</h4>
+              <p>{s.body}</p>
+            </div>
+          ))}
         </div>
-      </section>
-    </>
+      </div>
+    </section>
   );
 }

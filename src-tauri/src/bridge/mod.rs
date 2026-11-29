@@ -463,6 +463,7 @@ pub async fn dispatch(
             let login = backend.chats.login_command(&a.session_id, &a.method_id)?;
             let mut command = portable_pty::CommandBuilder::new(&login.program);
             command.args(&login.args);
+            command.env("PATH", crate::shell_env::user_path());
             for (k, v) in &login.env {
                 command.env(k, v);
             }

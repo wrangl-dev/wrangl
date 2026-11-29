@@ -48,7 +48,9 @@ pub fn find_program(name: &str, path: Option<&std::ffi::OsStr>, windows: bool) -
 }
 
 fn require(name: &str, what: &str) -> Result<PathBuf, String> {
-    find_program(name, std::env::var_os("PATH").as_deref(), cfg!(windows))
+    // The login shell's PATH: an app opened from the Dock would not find nvm's or Homebrew's npx.
+    let path = std::ffi::OsStr::new(crate::shell_env::user_path());
+    find_program(name, Some(path), cfg!(windows))
         .ok_or_else(|| format!("{name} was not found. Install {what} to run this agent."))
 }
 

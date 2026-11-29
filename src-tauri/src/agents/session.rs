@@ -94,11 +94,18 @@ fn acp_agent(line: &CommandLine, stderr: Arc<Mutex<VecDeque<String>>>) -> AcpAge
         .and_then(|s| s.to_str())
         .unwrap_or("agent")
         .to_string();
-    let env = line
+    let mut env: Vec<EnvVariable> = line
         .env
         .iter()
         .map(|(k, v)| EnvVariable::new(k.clone(), v.clone()))
         .collect();
+    // `npx` and the agents it starts need `node` on PATH, which an app from the Dock lacks.
+    if !line.env.contains_key("PATH") {
+        env.push(EnvVariable::new(
+            "PATH".to_string(),
+            crate::shell_env::user_path().to_string(),
+        ));
+    }
     let server = McpServer::Stdio(
         McpServerStdio::new(name, line.program.clone())
             .args(line.args.clone())

@@ -115,9 +115,12 @@ export function ChatHome({
 
   useEffect(() => load(false), [load]);
 
-  const chat = store.get(chatId);
+  // A new chat's agent starts as soon as it is picked; the chat is announced on the first message.
+  const [pendingChatId, setPendingChatId] = useState<string | null>(null);
+  const chat = store.get(chatId ?? pendingChatId);
   const state = chat?.state ?? initialChat;
-  // An existing chat keeps the agent it started with; a new chat uses the picker.
+  // The agent can change until the first message; after that the chat keeps it.
+  const canPick = !chat || store.isEmpty(chat.meta.id);
   const pickedAgent = agents.find((a) => a.id === (chat?.meta.agentId ?? agentId)) ?? null;
   const agentName = chat?.meta.agentName ?? pickedAgent?.name ?? 'Agent';
   const started = state.items.length > 0;
@@ -125,6 +128,17 @@ export function ChatHome({
   const choose = (id: string) => {
     setAgentId(id);
     saveSelectedAgent(id);
+    // Start it now, so it installs and asks for a sign-in before the first message.
+    const agent = agents.find((a) => a.id === id);
+    if (!project || !agent || !canPick) return;
+    if (chat) {
+      store.changeAgent(chat.meta.id, agent.id, agent.name);
+      store.start(chat.meta.id, project.path);
+    } else {
+      const created = store.create(project.id, agent.id, agent.name);
+      setPendingChatId(created);
+      store.start(created, project.path);
+    }
   };
 
   const canSend = Boolean(
@@ -139,12 +153,12 @@ export function ChatHome({
     setDraft('');
     setPicked([]);
     files.setMention(null);
-    let id = chatId;
-    if (!id || !chat) {
+    let id = chat?.meta.id;
+    if (!id) {
       if (!pickedAgent) return;
       id = store.create(project.id, pickedAgent.id, pickedAgent.name);
-      onChatCreated(id);
     }
+    if (!chatId) onChatCreated(id);
     store.send(id, text, project.path, attached);
   };
 
@@ -210,7 +224,8 @@ export function ChatHome({
         </>
       )}
 
-      {started && chat && (
+      {/* Before the first message, the thread only shows the agent's sign-in. */}
+      {chat && (started || state.auth) && (
         <ChatThread
           state={state}
           agentName={agentName}
@@ -253,14 +268,14 @@ export function ChatHome({
           rows={started ? 2 : 3}
         />
         <div className="composer-bar">
-          {chat ? (
+          {!canPick ? (
             <span className="agent-fixed">{agentName}</span>
           ) : (
             <AgentPicker
               agents={agents}
               loading={loading}
               error={error}
-              selectedId={agentId}
+              selectedId={chat?.meta.agentId ?? agentId}
               onSelect={choose}
               onRetry={() => load(true)}
             />

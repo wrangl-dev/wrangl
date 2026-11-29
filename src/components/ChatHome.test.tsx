@@ -21,6 +21,15 @@ vi.mock('../lib/agents', async (orig) => ({
         website: null,
         launch: 'npx',
       },
+      {
+        id: 'other',
+        name: 'Other Agent',
+        version: '1',
+        description: '',
+        icon: null,
+        website: null,
+        launch: 'npx',
+      },
     ]),
   loadSelectedAgent: () => 'fake',
   saveSelectedAgent: () => {},
@@ -172,6 +181,42 @@ describe('ChatHome', () => {
       ]),
     );
     expect(await screen.findByLabelText('Attached files')).toHaveTextContent('app-info.ts');
+  });
+
+  it('starts a picked agent at once and shows its sign-in before any message', async () => {
+    render(<Harness project={project} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Fake Agent/ }));
+    fireEvent.click(screen.getByRole('option', { name: /Fake Agent/ }));
+    await vi.waitFor(() => expect(calls.map((c) => c.cmd)).toEqual(['start']));
+    expect(calls[0].args).toEqual(['fake', '/work/storefront']);
+
+    act(() =>
+      push({
+        kind: 'authRequired',
+        methods: [{ id: 'login', name: 'Log in' }],
+        message: 'Sign in first.',
+      }),
+    );
+    expect(screen.getByRole('group', { name: 'Sign in' })).toHaveTextContent(
+      'Fake Agent needs you to sign in. Sign in first.',
+    );
+    expect(screen.getByText('Finish the sign-in, then send your message.')).toBeInTheDocument();
+  });
+
+  it('switching agents before the first message stops the first one', async () => {
+    render(<Harness project={project} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Fake Agent/ }));
+    fireEvent.click(screen.getByRole('option', { name: /Fake Agent/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Fake Agent/ }));
+    fireEvent.click(screen.getByRole('option', { name: /Other Agent/ }));
+    await vi.waitFor(() => expect(calls.filter((c) => c.cmd === 'stop')).toHaveLength(1));
+    expect(calls.filter((c) => c.cmd === 'start').map((c) => c.args[0])).toEqual(['fake', 'other']);
+
+    const box = screen.getByRole('textbox', { name: 'Message' });
+    fireEvent.change(box, { target: { value: 'hello' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    await vi.waitFor(() => expect(calls.some((c) => c.cmd === 'prompt')).toBe(true));
+    expect(calls.filter((c) => c.cmd === 'start')).toHaveLength(2);
   });
 
   it('cannot send without a project', async () => {

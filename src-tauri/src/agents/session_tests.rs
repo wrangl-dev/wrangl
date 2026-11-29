@@ -257,6 +257,63 @@ async fn sign_in_asked_by_a_prompt_then_the_next_prompt_works() {
     sessions.stop(&id);
 }
 
+#[tokio::test]
+async fn after_a_terminal_sign_in_the_prompt_works_without_authenticate() {
+    let creds = std::env::temp_dir().join(format!("wrangl-fake-creds-{}", uuid::Uuid::new_v4()));
+    let creds_path = creds.to_string_lossy().into_owned();
+    let Some(line) = fake_agent(&[("FAKE_AUTH", "terminal"), ("FAKE_AUTH_FILE", &creds_path)])
+    else {
+        return;
+    };
+    let sessions = AgentSessions::default();
+    let (id, mut rx) = start(&sessions, line);
+    let mut seen = vec![];
+    next_matching(
+        &mut rx,
+        &mut seen,
+        |e| matches!(e, AgentEvent::Status { state } if state == "ready"),
+    )
+    .await;
+
+    sessions.prompt(&id, "hi".into(), vec![]).unwrap();
+    next_matching(&mut rx, &mut seen, |e| {
+        matches!(e, AgentEvent::AuthRequired { .. })
+    })
+    .await;
+
+    // What the agent's own login screen does, then the chat reports it finished.
+    std::fs::write(&creds, "signed in").unwrap();
+    sessions.authenticate(&id, "fake-terminal".into()).unwrap();
+    next_matching(
+        &mut rx,
+        &mut seen,
+        |e| matches!(e, AgentEvent::Status { state } if state == "ready"),
+    )
+    .await;
+
+    sessions.prompt(&id, "hi".into(), vec![]).unwrap();
+    next_matching(&mut rx, &mut seen, |e| chunk_text(e) == Some("hello")).await;
+    assert!(
+        !seen.iter().any(|e| matches!(e, AgentEvent::Error { .. })),
+        "no error after a terminal sign-in: {seen:#?}"
+    );
+    sessions.stop(&id);
+    let _ = std::fs::remove_file(&creds);
+}
+
+#[test]
+fn only_terminal_methods_skip_authenticate() {
+    use super::session::is_terminal_method;
+    let methods = serde_json::json!([
+        { "id": "api-key", "name": "Key" },
+        { "type": "terminal", "id": "claude-ai-login", "name": "Claude Subscription" }
+    ]);
+    assert!(is_terminal_method(&methods, "claude-ai-login"));
+    assert!(!is_terminal_method(&methods, "api-key"));
+    assert!(!is_terminal_method(&methods, "nope"));
+    assert!(!is_terminal_method(&Value::Null, "claude-ai-login"));
+}
+
 #[test]
 fn a_terminal_sign_in_runs_the_agent_with_the_method_arguments() {
     use super::session::terminal_login;

@@ -272,4 +272,47 @@ describe('ChatStore history', () => {
     store.changeAgent(id, 'claude', 'Claude');
     expect(store.get(id)?.meta.agentId).toBe('codex');
   });
+
+  it('sends the message again after the sign-in it ran into', async () => {
+    const { api, pushes } = fakeApi();
+    const store = new ChatStore(api);
+    const id = store.create('A', 'claude', 'Claude');
+    await store.send(id, 'Check the token', '/work/a', ['a.ts']);
+    pushes.get('s1:claude:/work/a')?.({
+      kind: 'authRequired',
+      methods: [{ id: 'claude-ai-login', name: 'Claude Subscription', type: 'terminal' }],
+      message: 'Authentication required',
+    });
+    expect(store.get(id)?.state.auth).not.toBeNull();
+
+    await store.signIn(id, 'claude-ai-login');
+    expect(api.authenticate).toHaveBeenCalledWith('s1:claude:/work/a', 'claude-ai-login');
+    expect(api.sendPrompt).toHaveBeenCalledTimes(2);
+    expect(api.sendPrompt).toHaveBeenLastCalledWith(
+      's1:claude:/work/a',
+      'Check the token',
+      ['a.ts'],
+      '/work/a',
+    );
+    const state = store.get(id)?.state;
+    expect(state?.busy).toBe(true);
+    expect(state?.auth).toBeNull();
+    expect(state?.items.filter((i) => i.type === 'user')).toHaveLength(1);
+  });
+
+  it('a sign-in that no message ran into sends nothing', async () => {
+    const { api, pushes } = fakeApi();
+    const store = new ChatStore(api);
+    const id = store.create('A', 'claude', 'Claude');
+    store.start(id, '/work/a');
+    await vi.waitFor(() => expect(pushes.has('s1:claude:/work/a')).toBe(true));
+    pushes.get('s1:claude:/work/a')?.({
+      kind: 'authRequired',
+      methods: [{ id: 'login', name: 'Log in' }],
+      message: 'Authentication required',
+    });
+    await store.signIn(id, 'login');
+    expect(api.authenticate).toHaveBeenCalledTimes(1);
+    expect(api.sendPrompt).not.toHaveBeenCalled();
+  });
 });

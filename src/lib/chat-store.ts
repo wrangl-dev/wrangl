@@ -89,6 +89,10 @@ export class ChatStore {
   private listeners = new Set<() => void>();
   private version = 0;
   private lastCreated = 0;
+  /** Each chat's latest message, to send again after a sign-in. */
+  private lastPrompt = new Map<string, { text: string; files: string[]; cwd: string }>();
+  /** Chats whose latest message was stopped by a sign-in request. */
+  private resendAfterSignIn = new Set<string>();
 
   constructor(private api: ChatApi = realApi) {}
 
@@ -108,6 +112,10 @@ export class ChatStore {
     const entry = this.entries.get(id);
     if (!entry) return;
     if (action.kind === 'update' && entry.replaying) return;
+    // A message that hit the sign-in wall goes out again once the user signs in.
+    if (action.kind === 'authRequired' && entry.state.busy && this.lastPrompt.has(id)) {
+      this.resendAfterSignIn.add(id);
+    }
     if (action.kind === 'session') {
       const resuming = entry.replaying;
       entry.replaying = false;
@@ -289,6 +297,7 @@ export class ChatStore {
         title: short.length > TITLE_LENGTH ? `${short.slice(0, TITLE_LENGTH - 1)}…` : short,
       };
     }
+    this.lastPrompt.set(id, { text, files, cwd });
     this.dispatch(id, { kind: 'sent', text, files });
     try {
       const sessionId = await this.ensureSession(id, cwd);
@@ -316,8 +325,13 @@ export class ChatStore {
     return this.withSession(id, (s) => this.api.answerPermission(s, requestId, optionId));
   }
 
-  signIn(id: string, methodId: string) {
-    return this.withSession(id, (s) => this.api.authenticate(s, methodId));
+  /** Sign in; the message the sign-in interrupted is sent again, so it need not be retyped. */
+  async signIn(id: string, methodId: string) {
+    await this.withSession(id, (s) => this.api.authenticate(s, methodId));
+    const retry = this.resendAfterSignIn.delete(id) ? this.lastPrompt.get(id) : undefined;
+    if (!retry) return;
+    this.dispatch(id, { kind: 'resent' });
+    await this.withSession(id, (s) => this.api.sendPrompt(s, retry.text, retry.files, retry.cwd));
   }
 
   /** Spawner for a terminal running the agent's `methodId` sign-in screen. */
@@ -334,6 +348,8 @@ export class ChatStore {
     const entry = this.entries.get(id);
     if (!entry) return;
     this.entries.delete(id);
+    this.lastPrompt.delete(id);
+    this.resendAfterSignIn.delete(id);
     if (entry.saveTimer) clearTimeout(entry.saveTimer);
     entry.session?.then((s) => this.api.stopChat(s)).catch(() => {});
     this.api.history.remove(id).catch(() => {});

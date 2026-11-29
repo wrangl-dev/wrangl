@@ -81,6 +81,8 @@ export const initialChat: ChatState = {
 export type ChatAction =
   | AgentEvent
   | { kind: 'sent'; text: string; files?: string[] }
+  /** The last message goes out again after a sign-in; it is already in the thread. */
+  | { kind: 'resent' }
   | { kind: 'reset' }
   | { kind: 'restored'; items: ChatItem[] }
   | { kind: 'note'; text: string; tone: 'info' | 'error' };
@@ -161,13 +163,15 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         items: [...state.items, { type: 'user', text: action.text, ...files }],
       };
     }
+    case 'resent':
+      return { ...state, busy: true, auth: null };
     case 'status':
       return { ...state, phase: action.state, auth: action.state === 'ready' ? null : state.auth };
     case 'authRequired':
       return {
         ...state,
         phase: 'auth',
-        // A prompt that hit the sign-in wall is over; the user resends after signing in.
+        // A prompt that hit the sign-in wall is over; the chat sends it again after the sign-in.
         busy: false,
         permission: null,
         auth: { methods: action.methods, message: action.message },

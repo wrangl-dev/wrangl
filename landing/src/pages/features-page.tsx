@@ -26,14 +26,21 @@ const coreRows = [
     text: 'Answers stream in as Markdown. Thoughts, tool calls with their status and the plan appear as the agent works. Stop a turn at any time.',
   },
   {
-    num: '03 · Projects',
+    num: '03 · Models',
+    clip: '03-models',
+    alt: 'Switching the model to Opus and the effort to High, then opening the approval modes',
+    title: 'Pick the model, effort and mode',
+    text: 'Each agent’s own choices sit next to the message box: the model, how hard it thinks, and whether it asks before acting. Wrangl remembers your model and effort for the next chat.',
+  },
+  {
+    num: '04 · Projects',
     clip: '04-projects',
     alt: 'Switching between two projects in the Wrangl sidebar',
     title: 'Projects keep their own chats and terminals',
     text: 'Open a folder as a project. Its chats are listed under it, its terminals start in it, and switching projects never stops an agent or a shell.',
   },
   {
-    num: '04 · Terminals',
+    num: '05 · Terminals',
     clip: '05-terminals',
     alt: 'Opening the terminal under the chat and running a command',
     title: 'A real terminal, a shortcut away',

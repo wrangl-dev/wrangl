@@ -40,6 +40,8 @@ pub const COMMANDS: &[&str] = &[
     "agent_prompt",
     "agent_cancel",
     "agent_permission",
+    "agent_set_config",
+    "agent_set_mode",
     "agent_authenticate",
     "agent_stop",
     "agent_login",
@@ -181,6 +183,22 @@ struct ChatArgs {
     option_id: Option<String>,
     #[serde(default)]
     method_id: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SetConfigArgs {
+    session_id: String,
+    config_id: String,
+    /// A choice id, or a bool for an on/off option.
+    value: Value,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SetModeArgs {
+    session_id: String,
+    mode_id: String,
 }
 
 #[derive(Deserialize)]
@@ -450,6 +468,18 @@ pub async fn dispatch(
             backend
                 .chats
                 .respond_permission(&a.session_id, &a.request_id, a.option_id)?;
+            Value::Null
+        }
+        "agent_set_config" => {
+            let a: SetConfigArgs = args(cmd, input)?;
+            backend
+                .chats
+                .set_config(&a.session_id, a.config_id, &a.value)?;
+            Value::Null
+        }
+        "agent_set_mode" => {
+            let a: SetModeArgs = args(cmd, input)?;
+            backend.chats.set_mode(&a.session_id, a.mode_id)?;
             Value::Null
         }
         "agent_authenticate" => {

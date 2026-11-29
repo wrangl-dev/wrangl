@@ -21,6 +21,7 @@ import { AgentPicker } from './AgentPicker';
 import { ChatThread } from './ChatThread';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
+import { SessionControls } from './SessionControls';
 
 /** Starting points for a chat; clicking one fills the composer. */
 export const SUGGESTIONS = [
@@ -278,6 +279,14 @@ export function ChatHome({
               selectedId={chat?.meta.agentId ?? agentId}
               onSelect={choose}
               onRetry={() => load(true)}
+            />
+          )}
+          {chat && (
+            <SessionControls
+              options={state.options}
+              modes={state.modes}
+              onOption={(configId, value) => store.setOption(chat.meta.id, configId, value)}
+              onMode={(modeId) => store.setMode(chat.meta.id, modeId)}
             />
           )}
           <span className="composer-hint">{hint}</span>

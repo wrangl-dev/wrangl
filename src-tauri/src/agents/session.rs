@@ -9,8 +9,9 @@ use agent_client_protocol::schema::v1::{
     AuthCapabilities, AuthenticateRequest, CancelNotification, ClientCapabilities, ContentBlock,
     EnvVariable, ErrorCode, InitializeRequest, LoadSessionRequest, McpServer, McpServerStdio,
     NewSessionRequest, PromptRequest, RequestPermissionOutcome, RequestPermissionRequest,
-    RequestPermissionResponse, ResourceLink, SelectedPermissionOutcome, SessionId,
-    SessionNotification, TextContent,
+    RequestPermissionResponse, ResourceLink, SelectedPermissionOutcome, SessionConfigOptionValue,
+    SessionId, SessionNotification, SetSessionConfigOptionRequest, SetSessionModeRequest,
+    TextContent,
 };
 use agent_client_protocol::schema::ProtocolVersion;
 use agent_client_protocol::{AcpAgent, Agent, Client, ConnectionTo, LineDirection};
@@ -47,6 +48,11 @@ pub enum AgentEvent {
         agent_session_id: String,
         resumed: bool,
     },
+    /// What the agent lets the user choose, as ACP sends it when the session opens: `options` are
+    /// its config options (model, mode, thought level, ...), `modes` its older session modes.
+    /// Either is null when the agent has none. Later changes arrive as `Update`s
+    /// (`config_option_update`, `current_mode_update`).
+    Config { options: Value, modes: Value },
     /// A prompt finished. `stop_reason` is ACP's (`end_turn`, `cancelled`, ...).
     TurnEnd { stop_reason: Value },
     /// Something failed; the session may still be usable.
@@ -62,6 +68,10 @@ enum Command {
     /// The message and the files mentioned in it, as `(name, file:// link)`.
     Prompt(String, Vec<(String, String)>),
     Cancel,
+    /// Change one of the agent's config options: its id and the new value.
+    SetConfig(String, SessionConfigOptionValue),
+    /// Switch to one of the agent's session modes.
+    SetMode(String),
     Authenticate(String),
     Stop,
 }
@@ -216,6 +226,22 @@ impl AgentSessions {
 
     pub fn cancel(&self, id: &str) -> Result<(), String> {
         self.send(id, Command::Cancel)
+    }
+
+    /// Change a config option the agent offered. `value` is a choice id, or a bool for an on/off
+    /// option. The agent's answer arrives as a `Config` event.
+    pub fn set_config(&self, id: &str, config_id: String, value: &Value) -> Result<(), String> {
+        let value = match value {
+            Value::Bool(on) => SessionConfigOptionValue::from(*on),
+            Value::String(choice) => SessionConfigOptionValue::from(choice.as_str()),
+            _ => return Err("a setting is a choice or on/off".into()),
+        };
+        self.send(id, Command::SetConfig(config_id, value))
+    }
+
+    /// Switch to one of the session modes the agent offered.
+    pub fn set_mode(&self, id: &str, mode_id: String) -> Result<(), String> {
+        self.send(id, Command::SetMode(mode_id))
     }
 
     pub fn authenticate(&self, id: &str, method_id: String) -> Result<(), String> {
@@ -407,7 +433,7 @@ async fn run(
             // Continue the earlier session when the agent can load it; else open a new one.
             // When the agent wants a sign-in first, wait for the user's choice and try again.
             let mut resume = resume.filter(|_| init.agent_capabilities.load_session);
-            let (session_id, resumed): (SessionId, bool) = loop {
+            let (session_id, resumed, config): (SessionId, bool, AgentEvent) = loop {
                 let opened = match &resume {
                     Some(previous) => cx
                         .send_request(
@@ -416,17 +442,31 @@ async fn run(
                         )
                         .block_task()
                         .await
-                        .map(|_| SessionId::new(previous.clone())),
+                        .map(|loaded| {
+                            (
+                                SessionId::new(previous.clone()),
+                                AgentEvent::Config {
+                                    options: to_json(&loaded.config_options),
+                                    modes: to_json(&loaded.modes),
+                                },
+                            )
+                        }),
                     None => cx
                         .send_request(
                             NewSessionRequest::new(cwd.clone()).mcp_servers(tools.clone()),
                         )
                         .block_task()
                         .await
-                        .map(|created| created.session_id),
+                        .map(|created| {
+                            let config = AgentEvent::Config {
+                                options: to_json(&created.config_options),
+                                modes: to_json(&created.modes),
+                            };
+                            (created.session_id, config)
+                        }),
                 };
                 match opened {
-                    Ok(id) => break (id, resume.is_some()),
+                    Ok((id, config)) => break (id, resume.is_some(), config),
                     Err(e) if resume.is_some() && !is_auth_required(&e) => {
                         log::warn!("[agents] could not load the earlier session: {}", e.message);
                         resume = None;
@@ -460,6 +500,7 @@ async fn run(
                 agent_session_id: session_id.to_string(),
                 resumed,
             });
+            main(config);
             main(AgentEvent::Status {
                 state: "ready".into(),
             });
@@ -495,6 +536,12 @@ async fn run(
                                     Some(Command::Prompt(..)) => main(AgentEvent::Error {
                                         message: "wait for the current answer, or stop it first".into(),
                                     }),
+                                    Some(Command::SetConfig(config_id, value)) => {
+                                        set_config(&cx, &session_id, config_id, value, &main).await;
+                                    }
+                                    Some(Command::SetMode(mode_id)) => {
+                                        set_mode(&cx, &session_id, mode_id, &main).await;
+                                    }
                                     Some(Command::Authenticate(_)) => {}
                                     Some(Command::Stop) | None => return Ok(()),
                                 },
@@ -519,6 +566,10 @@ async fn run(
                             Err(e) => main(AgentEvent::Error { message: e.message }),
                         }
                     }
+                    Command::SetConfig(config_id, value) => {
+                        set_config(&cx, &session_id, config_id, value, &main).await;
+                    }
+                    Command::SetMode(mode_id) => set_mode(&cx, &session_id, mode_id, &main).await,
                     Command::Cancel => {}
                     Command::Stop => return Ok(()),
                 }
@@ -527,4 +578,44 @@ async fn run(
         })
         .await
         .map_err(|e| e.message)
+}
+
+/// Ask the agent to change a config option. Its answer, the full new set of options, goes out
+/// like ACP's own `config_option_update`, so the UI applies both the same way.
+async fn set_config(
+    cx: &ConnectionTo<Agent>,
+    session_id: &SessionId,
+    config_id: String,
+    value: SessionConfigOptionValue,
+    emit: &EventFn,
+) {
+    let request = SetSessionConfigOptionRequest::new(session_id.clone(), config_id, value);
+    match cx.send_request(request).block_task().await {
+        Ok(r) => emit(AgentEvent::Update {
+            update: serde_json::json!({
+                "sessionUpdate": "config_option_update",
+                "configOptions": to_json(&r.config_options),
+            }),
+        }),
+        Err(e) => emit(AgentEvent::Error { message: e.message }),
+    }
+}
+
+/// Ask the agent to switch modes, reported like ACP's own `current_mode_update`.
+async fn set_mode(
+    cx: &ConnectionTo<Agent>,
+    session_id: &SessionId,
+    mode_id: String,
+    emit: &EventFn,
+) {
+    let request = SetSessionModeRequest::new(session_id.clone(), mode_id.clone());
+    match cx.send_request(request).block_task().await {
+        Ok(_) => emit(AgentEvent::Update {
+            update: serde_json::json!({
+                "sessionUpdate": "current_mode_update",
+                "currentModeId": mode_id,
+            }),
+        }),
+        Err(e) => emit(AgentEvent::Error { message: e.message }),
+    }
 }

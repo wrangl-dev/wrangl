@@ -97,6 +97,10 @@ const toolGroups: ToolGroup[] = [
     tools: [
       {
         name: 'chain_status',
+        clip: {
+          name: 't-status',
+          alt: 'Asked if Robinhood Chain is up, the agent checks it and gives the latest block and gas',
+        },
         mode: 'read',
         text: 'Chain id, latest block, gas price, and which RPC answered.',
       },
@@ -107,11 +111,19 @@ const toolGroups: ToolGroup[] = [
       },
       {
         name: 'chain_balance',
+        clip: {
+          name: 't-holds',
+          alt: 'Asked what an address holds, the agent finds it is the PONS/USDG pool and lists its balances',
+        },
         mode: 'read',
         text: 'ETH and token balances of any address. Watch-only.',
       },
       {
         name: 'chain_tx',
+        clip: {
+          name: 't-tx',
+          alt: 'Asked about a transaction, the agent explains a bot selling PONS for USDG',
+        },
         mode: 'read',
         text: 'A transaction and its receipt: status, from, to, value, gas, method.',
       },
@@ -132,6 +144,10 @@ const toolGroups: ToolGroup[] = [
     tools: [
       {
         name: 'token_report',
+        clip: {
+          name: 't-safe',
+          alt: 'Asked if a token is safe to buy, the agent runs a full token check and test sells',
+        },
         mode: 'read',
         text: 'A full token check in one call: contract facts, burned supply, holders, developer, the main pool’s trading and a list of risk flags. Facts, not advice.',
       },
@@ -147,6 +163,10 @@ const toolGroups: ToolGroup[] = [
       },
       {
         name: 'pools_trending',
+        clip: {
+          name: '02-chat',
+          alt: 'Asked what is trending, the agent answers with a table of pools',
+        },
         mode: 'read',
         text: 'What is trending right now, over 5 minutes, 1 hour, 6 hours or 24 hours.',
       },
@@ -157,6 +177,10 @@ const toolGroups: ToolGroup[] = [
       },
       {
         name: 'launches',
+        clip: {
+          name: 't-launches',
+          alt: 'Asked for the newest Pons launches, the agent lists five with price, liquidity and volume',
+        },
         mode: 'read',
         text: 'The newest pools, on every DEX or on one launchpad such as Pons.',
       },
@@ -172,11 +196,19 @@ const toolGroups: ToolGroup[] = [
       },
       {
         name: 'pool_trades',
+        clip: {
+          name: 't-sellers',
+          alt: 'Asked who sold the most in a pool, the agent ranks the top sellers',
+        },
         mode: 'read',
         text: 'Up to 300 latest trades: the biggest buyers and sellers, whales, bots, a developer selling.',
       },
       {
         name: 'price_chart',
+        clip: {
+          name: 't-chart',
+          alt: 'Asked how the PONS price moved today, the agent reads hourly candles',
+        },
         mode: 'read',
         text: 'Price candles by minute, hour or day, with the high, the low and the drop from the high.',
       },
@@ -195,7 +227,15 @@ const toolGroups: ToolGroup[] = [
   {
     title: 'Wallet and swap',
     tools: [
-      { name: 'wallet_address', mode: 'read', text: 'The address you connected, or that none is.' },
+      {
+        name: 'wallet_address',
+        clip: {
+          name: 't-buy',
+          alt: 'Asked to buy PONS, the agent finds no wallet connected and stops before anything is signed',
+        },
+        mode: 'read',
+        text: 'The address you connected, or that none is.',
+      },
       {
         name: 'wallet_send_transaction',
         mode: 'asks you',
@@ -203,6 +243,10 @@ const toolGroups: ToolGroup[] = [
       },
       {
         name: 'swap_quote',
+        clip: {
+          name: 't-quote',
+          alt: 'Asked how much PONS 50 USDG buys, the agent quotes the swap without signing anything',
+        },
         mode: 'read',
         text: 'Prices a swap across the chain’s DEXes through KyberSwap: amount out, USD value, price impact, route.',
       },

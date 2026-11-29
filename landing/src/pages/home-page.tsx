@@ -97,21 +97,6 @@ export function HomePage() {
 
         <AskSection />
 
-        <section className="block" id="live" aria-labelledby="live-title">
-          <div className="wrap">
-            <p className="kicker">Live</p>
-            <h2 id="live-title">New pools on Robinhood Chain, right now</h2>
-            <p className="sub">
-              The same list your agent reads with chain_new_pools. Ask it to check any of them
-              before you buy.
-            </p>
-            <div className="f live-pools">
-              <span className="tag">chain_new_pools · live</span>
-              <PoolList state={pools} heading="pool" ariaLive />
-            </div>
-          </div>
-        </section>
-
         <AgentsSection />
 
         <SignSection />
@@ -185,29 +170,33 @@ export function HomePage() {
               </div>
               <div className="flag">
                 <article className="f f-a">
-                  <span className="tag">chain tools</span>
+                  <span className="tag">chain_new_pools · live</span>
                   <h4>Agents read Robinhood Chain</h4>
                   <p>
                     Token owner, mint and pause functions, proxies, balances, transactions and the
                     newest pools. Through your RPC, read-only.
                   </p>
-                  <div className="checks">
-                    <span>chain_token</span>
-                    <span>token_report</span>
-                    <span>chain_balance</span>
-                    <span>chain_tx</span>
-                    <span>pool_trades</span>
-                    <span>token_prices</span>
-                  </div>
+                  <PoolList state={pools} heading="pool" ariaLive />
                 </article>
 
                 <article className="f f-b">
-                  <span className="tag">watchlist_add</span>
-                  <h4>A watchlist with alerts</h4>
+                  <span className="tag">wallet_send_transaction</span>
+                  <h4>You sign every trade</h4>
                   <p>
-                    Tell an agent which tokens to watch, with an optional price alert. Watched
-                    tokens are also checked for your portfolio.
+                    Agents propose. Wrangl simulates and flags risky approvals. Your wallet
+                    confirms.
                   </p>
+                  <div className="flow">
+                    <div>
+                      <i>1</i>Agent proposes swap
+                    </div>
+                    <div>
+                      <i>2</i>Simulated · approvals checked
+                    </div>
+                    <div>
+                      <i>3</i>Confirmed in your wallet
+                    </div>
+                  </div>
                 </article>
 
                 <article className="f f-c">

@@ -52,6 +52,8 @@ export function Sidebar({
   const [path, setPath] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  // Removing a project deletes its saved chats, so the × only asks; this confirms.
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
 
   const tryAdd = (value: string) => {
     try {
@@ -169,14 +171,47 @@ export function Sidebar({
                 </button>
                 <button
                   type="button"
-                  className="icon-button row-action"
+                  className="icon-button row-action remove-project"
                   aria-label={`Remove ${p.name}`}
                   title="Remove project"
-                  onClick={() => onRemove(p.id)}
+                  aria-expanded={confirmRemove === p.id}
+                  onClick={() => setConfirmRemove((c) => (c === p.id ? null : p.id))}
                 >
                   <Icon name="close" size={12} />
                 </button>
               </div>
+
+              {confirmRemove === p.id && (
+                <div
+                  className="remove-confirm"
+                  role="alertdialog"
+                  aria-label={`Remove ${p.name}?`}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setConfirmRemove(null);
+                  }}
+                >
+                  <p>
+                    {chats.length === 0
+                      ? `Remove ${p.name} from Wrangl? The folder stays on disk.`
+                      : `Remove ${p.name}? Its ${chats.length === 1 ? 'chat' : `${chats.length} chats`} will be deleted. The folder stays on disk.`}
+                  </p>
+                  <div className="remove-confirm-actions">
+                    <button type="button" autoFocus onClick={() => setConfirmRemove(null)}>
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="danger"
+                      onClick={() => {
+                        setConfirmRemove(null);
+                        onRemove(p.id);
+                      }}
+                    >
+                      {chats.length === 0 ? 'Remove' : 'Remove and delete chats'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {open && (chats.length > 0 || (isActive && activeChatId === null)) && (
                 <ul className="chat-list" aria-label={`Chats in ${p.name}`}>

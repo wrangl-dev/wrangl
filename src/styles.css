@@ -958,6 +958,43 @@ button:disabled {
   visibility: visible;
 }
 
+/* Keep remove away from New chat so a near miss on + doesn't land on it. */
+.project-row .remove-project {
+  margin-left: 8px;
+}
+
+.remove-confirm {
+  margin: 4px 0 6px 18px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--raised);
+  font-size: 12px;
+}
+
+.remove-confirm p {
+  margin: 0 0 8px;
+}
+
+.remove-confirm-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.remove-confirm-actions button {
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: 12px;
+}
+
+.remove-confirm-actions button.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
 .chat-list {
   margin: 2px 0 6px 26px;
   padding: 0;

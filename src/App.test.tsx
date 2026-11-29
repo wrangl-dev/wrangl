@@ -163,7 +163,44 @@ describe('App', () => {
     fireEvent.click(within(sidebar()).getByRole('button', { name: 'Close chat one' }));
     expect(within(sidebar()).queryByText('one')).toBeNull();
     fireEvent.click(within(sidebar()).getByRole('button', { name: 'Remove a' }));
+    fireEvent.click(within(sidebar()).getByRole('button', { name: 'Remove and delete chats' }));
     await vi.waitFor(() => expect(api.stopChat).toHaveBeenCalledTimes(2));
+  });
+
+  it('removing a project asks first, and cancelling keeps its chats', async () => {
+    const remove = vi.fn(async () => {});
+    const api = {
+      ...quietApi,
+      stopChat: vi.fn(async () => {}),
+      history: { ...quietApi.history, remove },
+    };
+    const { store } = renderWithFolders(['/srv/a'], new ChatStore(api));
+    await addAll(1);
+    const [a] = loadProjects();
+    await act(async () => {
+      await store.send(store.create(a.id, 'claude', 'Claude'), 'one', a.path);
+      await store.send(store.create(a.id, 'claude', 'Claude'), 'two', a.path);
+    });
+
+    fireEvent.click(within(sidebar()).getByRole('button', { name: 'Remove a' }));
+    const ask = within(sidebar()).getByRole('alertdialog', { name: 'Remove a?' });
+    expect(ask).toHaveTextContent('Its 2 chats will be deleted');
+    // One click does nothing to the chats yet.
+    expect(remove).not.toHaveBeenCalled();
+    expect(loadProjects()).toHaveLength(1);
+
+    fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
+    expect(within(sidebar()).queryByRole('alertdialog')).toBeNull();
+    expect(within(sidebar()).getByText('one')).toBeInTheDocument();
+
+    fireEvent.click(within(sidebar()).getByRole('button', { name: 'Remove a' }));
+    fireEvent.keyDown(within(sidebar()).getByRole('alertdialog'), { key: 'Escape' });
+    expect(within(sidebar()).queryByRole('alertdialog')).toBeNull();
+
+    expect(remove).not.toHaveBeenCalled();
+    expect(api.stopChat).not.toHaveBeenCalled();
+    expect(loadProjects()).toHaveLength(1);
+    expect(within(sidebar()).getByText('two')).toBeInTheDocument();
   });
 
   it('gives each project its own terminals and keeps them running', async () => {

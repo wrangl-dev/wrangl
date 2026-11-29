@@ -9,6 +9,7 @@ pub mod history;
 pub mod paths;
 pub mod pty;
 pub mod settings;
+pub mod shell_env;
 pub mod wallet;
 pub mod watchlist;
 pub mod web;
@@ -17,6 +18,8 @@ pub mod web;
 mod app_info_tests;
 #[cfg(test)]
 mod settings_tests;
+#[cfg(test)]
+mod shell_env_tests;
 
 use tauri::Manager;
 

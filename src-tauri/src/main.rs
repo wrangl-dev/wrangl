@@ -10,5 +10,7 @@ fn main() {
         }
         return;
     }
+    // Opened from the Dock or Finder, the app has a bare PATH and agents cannot find npx.
+    wrangl_lib::shell_env::start_loading();
     wrangl_lib::run();
 }

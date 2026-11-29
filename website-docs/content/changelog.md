@@ -8,7 +8,13 @@ description: What changed in each Wrangl release.
 
 Releases are listed on [GitHub](https://github.com/wrangl-dev/wrangl/releases) with their files.
 
-## Unreleased
+## 0.2.1 (2026-11-29)
+
+- **macOS:** the app is signed as a whole, so a downloaded copy no longer opens as "damaged". macOS still asks once in Privacy & Security until the app is notarized.
+- **Agents:** picking an agent starts it right away, so it installs and asks you to sign in before your first message. You can still switch agents until you send one.
+- **Downloads:** the website links straight to the installer for your system.
+
+## 0.2.0 (2026-11-27)
 
 The first release of the new, rewritten Wrangl.
 

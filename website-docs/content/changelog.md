@@ -8,6 +8,12 @@ description: What changed in each Wrangl release.
 
 Releases are listed on [GitHub](https://github.com/wrangl-dev/wrangl/releases) with their files.
 
+## 0.2.2 (2026-11-29)
+
+- **Agents:** agents that run through `npx` or `uvx` (Codex and others) now start when Wrangl is opened from the Dock or Finder. Wrangl reads your shell's PATH, so Node from nvm, Homebrew or `~/.local/bin` is found.
+- **Sign-in:** signing in to Claude Agent through its login screen no longer fails with "Unsupported authentication method", and the message you sent before signing in goes out again on its own.
+- **Install page:** explains the one-time "Open Anyway" step for macOS.
+
 ## 0.2.1 (2026-11-29)
 
 - **macOS:** the app is signed as a whole, so a downloaded copy no longer opens as "damaged". macOS still asks once in Privacy & Security until the app is notarized.

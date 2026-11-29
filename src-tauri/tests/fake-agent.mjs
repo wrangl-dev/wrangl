@@ -6,6 +6,8 @@
 //   (what its terminal sign-in writes). Like Claude's agent, it rejects `authenticate` for that
 //   terminal method.
 // - A prompt of "wait" never ends until cancelled.
+// - Cancelling while it asks permission: like a real agent it waits for the (cancelled) answer
+//   to its question, then ends the turn as cancelled.
 // - With FAKE_LOAD=1, the agent supports session/load: it replays one message and continues the
 //   session, except a session called "gone", which it no longer knows.
 import { existsSync } from 'node:fs';
@@ -28,6 +30,7 @@ const signedIn = () => (terminalAuth ? existsSync(process.env.FAKE_AUTH_FILE ?? 
 let nextId = 1000;
 const waiting = new Map();
 let pendingPrompt = null;
+let cancelled = false;
 
 createInterface({ input: process.stdin }).on('line', (line) => {
   if (!line.trim()) return;
@@ -83,6 +86,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
       break;
     }
     case 'session/cancel':
+      cancelled = true;
       if (pendingPrompt) {
         send({ id: pendingPrompt, result: { stopReason: 'cancelled' } });
         pendingPrompt = null;
@@ -107,12 +111,13 @@ createInterface({ input: process.stdin }).on('line', (line) => {
         break;
       }
       update(sessionId, 'hello');
+      cancelled = false;
       const askId = nextId++;
       waiting.set(askId, (result) => {
         const outcome =
           result.outcome.outcome === 'selected' ? result.outcome.optionId : 'cancelled';
         update(sessionId, `chose ${outcome}`);
-        send({ id: msg.id, result: { stopReason: 'end_turn' } });
+        send({ id: msg.id, result: { stopReason: cancelled ? 'cancelled' : 'end_turn' } });
       });
       send({
         id: askId,

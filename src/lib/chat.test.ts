@@ -82,6 +82,42 @@ describe('chatReducer', () => {
     expect(done.busy).toBe(false);
   });
 
+  it('closes the permission card once it is answered, so it cannot be answered twice', () => {
+    const asked = run(
+      { kind: 'sent', text: 'go' },
+      {
+        kind: 'permission',
+        requestId: 'r1',
+        toolCall: { toolCallId: 't1', title: 'Run ls' },
+        options: [{ optionId: 'allow', name: 'Allow', kind: 'allow_once' }],
+      },
+    );
+    // An answer to some older card leaves the open one alone.
+    expect(chatReducer(asked, { kind: 'answered', requestId: 'r0' }).permission?.requestId).toBe(
+      'r1',
+    );
+    const answered = chatReducer(asked, { kind: 'answered', requestId: 'r1' });
+    expect(answered.permission).toBeNull();
+    expect(answered.busy).toBe(true);
+  });
+
+  it('closes the permission card when the agent finishes that tool call without it', () => {
+    const asked = run({
+      kind: 'permission',
+      requestId: 'r1',
+      toolCall: { toolCallId: 't1', title: 'Run ls' },
+      options: [],
+    });
+    const toolUpdate = (toolCallId: string, status: string): ChatAction => ({
+      kind: 'update',
+      update: { sessionUpdate: 'tool_call_update', toolCallId, status },
+    });
+    expect(chatReducer(asked, toolUpdate('t1', 'in_progress')).permission).not.toBeNull();
+    expect(chatReducer(asked, toolUpdate('t2', 'completed')).permission).not.toBeNull();
+    expect(chatReducer(asked, toolUpdate('t1', 'completed')).permission).toBeNull();
+    expect(chatReducer(asked, toolUpdate('t1', 'failed')).permission).toBeNull();
+  });
+
   it('notes a stopped turn, errors and the agent going away', () => {
     expect(
       run({ kind: 'sent', text: 'x' }, { kind: 'turnEnd', stopReason: 'cancelled' }).items.at(-1),

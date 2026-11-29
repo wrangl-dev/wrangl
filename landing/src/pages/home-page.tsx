@@ -5,7 +5,14 @@ import { HeroStage } from '../components/site/hero-stage';
 import { HomeInstall } from '../components/site/home-install';
 import { PoolList } from '../components/site/pool-list';
 import { TokenCa } from '../components/site/token-ca';
-import { GITHUB_REPO_URL, LATEST_RELEASE_URL, LICENSE_URL, SITE_URL, X_URL } from '../lib/links';
+import {
+  DOWNLOAD_URLS,
+  GITHUB_REPO_URL,
+  LATEST_RELEASE_URL,
+  LICENSE_URL,
+  SITE_URL,
+  X_URL,
+} from '../lib/links';
 import { usePageMeta } from '../lib/page-meta';
 import { useNewPools } from '../lib/use-new-pools';
 
@@ -97,14 +104,17 @@ export function HomePage() {
                 no admin rights needed. The app then updates itself.
               </p>
               <div className="dl-row">
-                <a className="btn" href={LATEST_RELEASE_URL}>
-                  macOS .dmg
+                <a className="btn" href={DOWNLOAD_URLS.macArm}>
+                  macOS Apple silicon
                 </a>
-                <a className="btn" href={LATEST_RELEASE_URL}>
+                <a className="btn" href={DOWNLOAD_URLS.macIntel}>
+                  macOS Intel
+                </a>
+                <a className="btn" href={DOWNLOAD_URLS.windows}>
                   Windows .exe
                 </a>
-                <a className="btn" href={LATEST_RELEASE_URL}>
-                  Linux
+                <a className="btn" href={DOWNLOAD_URLS.linux}>
+                  Linux AppImage
                 </a>
               </div>
             </div>

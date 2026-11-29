@@ -1,6 +1,12 @@
 import { type KeyboardEvent, type ReactNode, useRef, useState, useSyncExternalStore } from 'react';
 import { RPC_URL } from '../lib/chain';
-import { DOCS_URL, INSTALL_PS1_URL, INSTALL_SH_URL, LATEST_RELEASE_URL } from '../lib/links';
+import {
+  DOCS_URL,
+  DOWNLOAD_URLS,
+  INSTALL_PS1_URL,
+  INSTALL_SH_URL,
+  LATEST_RELEASE_URL,
+} from '../lib/links';
 import { usePageMeta } from '../lib/page-meta';
 import { useCopyFeedback } from '../lib/use-copy-feedback';
 
@@ -11,6 +17,8 @@ type OsGuide = {
   prompt: string;
   cmd: string;
   does: ReactNode[];
+  /** One-click installers from the latest release. */
+  downloads: { label: string; href: string }[];
   files: ReactNode[];
   note: ReactNode;
 };
@@ -29,6 +37,10 @@ const osGuides: Record<OsKey, OsGuide> = {
         Copies <code>Wrangl.app</code> to <code>/Applications</code> (or <code>~/Applications</code>
         ).
       </>,
+    ],
+    downloads: [
+      { label: 'Apple silicon .dmg', href: DOWNLOAD_URLS.macArm },
+      { label: 'Intel .dmg', href: DOWNLOAD_URLS.macIntel },
     ],
     files: [
       <>
@@ -56,6 +68,7 @@ const osGuides: Record<OsKey, OsGuide> = {
       'Downloads the 64-bit setup for the newest release.',
       'Runs the installer.',
     ],
+    downloads: [{ label: 'Windows setup .exe', href: DOWNLOAD_URLS.windows }],
     files: [
       <code>Wrangl_&lt;version&gt;_x64-setup.exe</code>,
       <code>Wrangl_&lt;version&gt;_x64_en-US.msi</code>,
@@ -84,6 +97,7 @@ const osGuides: Record<OsKey, OsGuide> = {
         Warns you if <code>~/.local/bin</code> is not on your PATH.
       </>,
     ],
+    downloads: [{ label: 'Linux .AppImage', href: DOWNLOAD_URLS.linux }],
     files: [
       <>
         <code>Wrangl_&lt;version&gt;_amd64.deb</code>:{' '}
@@ -105,6 +119,7 @@ const osGuides: Record<OsKey, OsGuide> = {
       'Runs the same install script as the other tabs for your system.',
       'Run it again to update.',
     ],
+    downloads: [],
     files: ['Needs Node.js 18 or later.', 'Prefer files? Use the tab for your system.'],
     note: 'The npm package only installs the desktop app. It does not add anything to your project.',
   },
@@ -191,6 +206,15 @@ function OsInstall() {
           </div>
           <div>
             <h3>Or download a file</h3>
+            {guide.downloads.length > 0 && (
+              <div className="dl-row" id="os-downloads">
+                {guide.downloads.map((d) => (
+                  <a key={d.href} className="btn btn-primary btn-sm" href={d.href}>
+                    {d.label}
+                  </a>
+                ))}
+              </div>
+            )}
             <ul id="os-files">
               {guide.files.map((f, i) => (
                 <li key={i}>{f}</li>

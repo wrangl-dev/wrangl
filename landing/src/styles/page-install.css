@@ -218,8 +218,9 @@
   font-weight: 600;
 }
 
+/* Text links only: download buttons keep their own button colours. */
 :where(.page-install) .note a,
-:where(.page-install) .detail a {
+:where(.page-install) .detail a:not(.btn) {
   color: var(--text);
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
@@ -227,7 +228,7 @@
 }
 
 :where(.page-install) .note a:hover,
-:where(.page-install) .detail a:hover {
+:where(.page-install) .detail a:not(.btn):hover {
   text-decoration-color: var(--text);
 }
 

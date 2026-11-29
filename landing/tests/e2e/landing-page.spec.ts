@@ -9,6 +9,10 @@ test.describe('Landing site', () => {
       '/install/',
     );
     await expect(page.getByRole('heading', { name: 'One line. Or the installer.' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'macOS Apple silicon' })).toHaveAttribute(
+      'href',
+      /\/releases\/latest\/download\/Wrangl_aarch64\.dmg$/,
+    );
     await expect(page.getByRole('heading', { name: 'Crypto' })).toBeVisible();
     // TOKEN_CA is empty until launch, so the CA slot stays hidden.
     await expect(page.locator('#ca')).toBeHidden();
@@ -38,6 +42,12 @@ test.describe('Landing site', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Install Wrangl.');
     await page.getByRole('tab', { name: 'Windows' }).click();
     await expect(page.locator('#os-cmd')).toContainText('install.ps1');
+    await expect(page.getByRole('link', { name: 'Windows setup .exe' })).toHaveAttribute(
+      'href',
+      /\/releases\/latest\/download\/Wrangl_x64-setup\.exe$/,
+    );
+    await page.getByRole('tab', { name: 'npm' }).click();
+    await expect(page.locator('#os-downloads')).toHaveCount(0);
     await expect(page.locator('section.step')).toHaveCount(5);
   });
 

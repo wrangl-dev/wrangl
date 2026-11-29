@@ -8,7 +8,9 @@ description: Fixes for common Wrangl problems - blocked RPC, agents that will no
 
 ## Install and launch
 
-**macOS says Wrangl is damaged or cannot be opened.** Wrangl is not notarized yet. Run `xattr -dr com.apple.quarantine "/Applications/Wrangl.app"` once. The install script does this for you.
+**macOS says Apple could not verify Wrangl is free of malware.** Wrangl is not notarized yet. Click **Done**, open **System Settings → Privacy & Security**, and click **Open Anyway** next to "Wrangl was blocked". You only do this once. See [Install](/docs/getting-started/install#first-launch-from-a-downloaded-dmg).
+
+**macOS says Wrangl is damaged and should be moved to the Bin.** That is Wrangl 0.2.0, which was not fully signed. Download the latest release, or run `xattr -dr com.apple.quarantine "/Applications/Wrangl.app"` once. The install script does this for you.
 
 **Windows SmartScreen warns about the installer.** The builds are not code-signed yet. Click **More info → Run anyway**, or install with the PowerShell command from [Install](/docs/getting-started/install).
 

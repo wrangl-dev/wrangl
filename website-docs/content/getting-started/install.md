@@ -14,7 +14,17 @@ One command installs the newest release from GitHub. Run it again later to updat
 curl -fsSL https://raw.githubusercontent.com/wrangl-dev/wrangl/main/scripts/install.sh | bash
 ```
 
-Picks the Apple silicon or Intel build, copies `Wrangl.app` to `/Applications` (or `~/Applications` if that is not writable) and clears the quarantine flag. Wrangl is not notarized yet; if you install a `.dmg` by hand and macOS refuses to open it, run:
+Picks the Apple silicon or Intel build, copies `Wrangl.app` to `/Applications` (or `~/Applications` if that is not writable) and clears the quarantine flag, so it opens straight away.
+
+### First launch from a downloaded .dmg
+
+Wrangl is not notarized by Apple yet. The first time you open a copy downloaded in a browser, macOS says Apple "could not verify Wrangl is free of malware". That is expected. Allow it once:
+
+1. Click **Done** (not Move to Bin).
+2. Open **System Settings → Privacy & Security**.
+3. Scroll down to "Wrangl was blocked" and click **Open Anyway**, then confirm with your password.
+
+After that Wrangl opens normally, updates included. Or run this once in Terminal instead:
 
 ```bash
 xattr -dr com.apple.quarantine "/Applications/Wrangl.app"

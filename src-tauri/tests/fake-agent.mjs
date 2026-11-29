@@ -2,9 +2,13 @@
 // - session/prompt streams "hello", asks permission to "Run ls", reports the choice, ends the turn.
 // - With FAKE_AUTH=1, session/new fails with auth_required until `authenticate` is called.
 // - With FAKE_AUTH=prompt, the session opens but prompts fail with auth_required until signed in.
+// - With FAKE_AUTH=terminal, prompts fail with auth_required until the file FAKE_AUTH_FILE exists
+//   (what its terminal sign-in writes). Like Claude's agent, it rejects `authenticate` for that
+//   terminal method.
 // - A prompt of "wait" never ends until cancelled.
 // - With FAKE_LOAD=1, the agent supports session/load: it replays one message and continues the
 //   session, except a session called "gone", which it no longer knows.
+import { existsSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 
 const send = (msg) => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...msg })}\n`);
@@ -19,6 +23,8 @@ const update = (sessionId, text) =>
 
 let authed = process.env.FAKE_AUTH !== '1';
 let promptAuthed = process.env.FAKE_AUTH !== 'prompt';
+const terminalAuth = process.env.FAKE_AUTH === 'terminal';
+const signedIn = () => (terminalAuth ? existsSync(process.env.FAKE_AUTH_FILE ?? '') : promptAuthed);
 let nextId = 1000;
 const waiting = new Map();
 let pendingPrompt = null;
@@ -40,11 +46,23 @@ createInterface({ input: process.stdin }).on('line', (line) => {
         result: {
           protocolVersion: 1,
           agentCapabilities: { loadSession: process.env.FAKE_LOAD === '1' },
-          authMethods: [{ id: 'fake-login', name: 'Fake login', description: 'For tests' }],
+          authMethods: terminalAuth
+            ? [{ type: 'terminal', id: 'fake-terminal', name: 'Fake terminal', args: ['--login'] }]
+            : [{ id: 'fake-login', name: 'Fake login', description: 'For tests' }],
         },
       });
       break;
     case 'authenticate':
+      if (terminalAuth) {
+        send({
+          id: msg.id,
+          error: {
+            code: -32602,
+            message: `Invalid params: Unsupported authentication method: ${msg.params.methodId}`,
+          },
+        });
+        break;
+      }
       authed = true;
       promptAuthed = true;
       send({ id: msg.id, result: {} });
@@ -72,7 +90,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
       break;
     case 'session/prompt': {
       const { sessionId, prompt } = msg.params;
-      if (!promptAuthed) {
+      if (!signedIn()) {
         send({ id: msg.id, error: { code: -32000, message: 'Authentication required' } });
         break;
       }

@@ -320,6 +320,16 @@ fn is_auth_required(error: &agent_client_protocol::Error) -> bool {
     error.code == ErrorCode::AuthRequired
 }
 
+/// A `terminal` sign-in is done in the agent's own login screen, which saves the credentials
+/// itself. The agent does not take `authenticate` for it (Claude's agent rejects it as an
+/// unsupported method); it only needs to be asked again.
+pub fn is_terminal_method(methods: &Value, method_id: &str) -> bool {
+    methods.as_array().is_some_and(|list| {
+        list.iter()
+            .any(|m| m["id"] == method_id && m["type"] == "terminal")
+    })
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn run(
     agent: AcpAgent,
@@ -420,6 +430,9 @@ async fn run(
                             message: e.message.clone(),
                         });
                         match commands.recv().await {
+                            // After a terminal sign-in, opening the session again is the check.
+                            Some(Command::Authenticate(method))
+                                if is_terminal_method(&auth_methods, &method) => {}
                             Some(Command::Authenticate(method)) => {
                                 if let Err(e) = cx
                                     .send_request(AuthenticateRequest::new(method))
@@ -480,6 +493,12 @@ async fn run(
                                 },
                             }
                         }
+                    }
+                    // The next prompt shows whether the terminal sign-in worked.
+                    Command::Authenticate(method) if is_terminal_method(&auth_methods, &method) => {
+                        main(AgentEvent::Status {
+                            state: "ready".into(),
+                        });
                     }
                     Command::Authenticate(method) => {
                         match cx

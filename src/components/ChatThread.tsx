@@ -158,7 +158,11 @@ export function ChatThread({ state, agentName, root, onAnswer, onSignIn, loginSp
               />
             </div>
           )}
-          <p className="muted">Finish the sign-in, then send your message again.</p>
+          <p className="muted">
+            {state.items.length > 0
+              ? 'Finish the sign-in, then send your message again.'
+              : 'Finish the sign-in, then send your message.'}
+          </p>
         </div>
       )}
       <div ref={end} />

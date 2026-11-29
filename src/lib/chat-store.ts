@@ -231,13 +231,16 @@ export class ChatStore {
     if (!entry.session) {
       const resume = entry.meta.agentSessionId;
       entry.replaying = Boolean(resume);
+      // Events from an agent this chat no longer uses (it switched agents) are dropped.
+      const current = () => entry.session === started;
       const started = this.api.startChat(
         entry.meta.agentId,
         cwd,
-        (e) => this.dispatch(id, e),
+        (e) => current() && this.dispatch(id, e),
         resume,
       );
       started.catch((e: unknown) => {
+        if (!current()) return;
         entry.session = null;
         entry.replaying = false;
         this.dispatch(id, { kind: 'exit', message: message(e) });
@@ -245,6 +248,33 @@ export class ChatStore {
       entry.session = started;
     }
     return entry.session;
+  }
+
+  /** True while a chat has no messages yet, so its agent can still be swapped. */
+  isEmpty(id: string): boolean {
+    const entry = this.entries.get(id);
+    return Boolean(
+      entry?.loaded && entry.meta.title === 'New chat' && entry.state.items.length === 0,
+    );
+  }
+
+  /** Start the agent before the first message, so it installs and asks for a sign-in right away. */
+  start(id: string, cwd: string) {
+    this.ensureSession(id, cwd).catch(() => {
+      // ensureSession already shows the failure in the chat.
+    });
+  }
+
+  /** Use another agent in a chat that has no messages yet; the running one is stopped. */
+  changeAgent(id: string, agentId: string, agentName: string) {
+    const entry = this.entries.get(id);
+    if (!entry || !this.isEmpty(id) || entry.meta.agentId === agentId) return;
+    entry.session?.then((s) => this.api.stopChat(s)).catch(() => {});
+    entry.session = null;
+    entry.replaying = false;
+    entry.state = initialChat;
+    entry.meta = { ...entry.meta, agentId, agentName, agentSessionId: undefined };
+    this.changed();
   }
 
   /** Send a message; the agent starts in `cwd` on the first one. `files` were mentioned with @. */

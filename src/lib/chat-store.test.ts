@@ -239,4 +239,37 @@ describe('ChatStore history', () => {
     await store.restore();
     expect(store.list('A')).toEqual([]);
   });
+
+  it('starts the agent before the first message and reuses that session', async () => {
+    const { api } = fakeApi();
+    const store = new ChatStore(api);
+    const id = store.create('A', 'claude', 'Claude');
+    store.start(id, '/work/a');
+    await vi.waitFor(() => expect(api.startChat).toHaveBeenCalledTimes(1));
+    await store.send(id, 'hi', '/work/a');
+    expect(api.startChat).toHaveBeenCalledTimes(1);
+    expect(api.sendPrompt).toHaveBeenCalledWith('s1:claude:/work/a', 'hi', [], '/work/a');
+  });
+
+  it('switches the agent of an empty chat and ignores the old agent', async () => {
+    const { api, pushes } = fakeApi();
+    const store = new ChatStore(api);
+    const id = store.create('A', 'claude', 'Claude');
+    store.start(id, '/work/a');
+    await vi.waitFor(() => expect(pushes.has('s1:claude:/work/a')).toBe(true));
+
+    store.changeAgent(id, 'codex', 'Codex');
+    store.start(id, '/work/a');
+    await vi.waitFor(() => expect(api.stopChat).toHaveBeenCalledWith('s1:claude:/work/a'));
+    expect(store.get(id)?.meta.agentId).toBe('codex');
+
+    pushes.get('s1:claude:/work/a')?.({ kind: 'exit', message: 'stopped' });
+    expect(store.get(id)?.state.phase).not.toBe('exited');
+
+    await store.send(id, 'hi', '/work/a');
+    expect(api.sendPrompt).toHaveBeenCalledWith('s2:codex:/work/a', 'hi', [], '/work/a');
+    // Once it has a message, the chat keeps its agent.
+    store.changeAgent(id, 'claude', 'Claude');
+    expect(store.get(id)?.meta.agentId).toBe('codex');
+  });
 });

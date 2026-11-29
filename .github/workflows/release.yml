@@ -92,6 +92,29 @@ jobs:
           includeUpdaterJson: true
           args: --target ${{ matrix.target }}
 
+      # The same installer again under a name without the version, so the website can link
+      # /releases/latest/download/<name> and always start the newest download.
+      - name: Upload the installer under a fixed name
+        if: env.PUBLISH == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          bundle="src-tauri/target/${{ matrix.target }}/release/bundle"
+          case "${{ matrix.target }}" in
+            aarch64-apple-darwin)     src=("$bundle"/dmg/*.dmg);           name=Wrangl_aarch64.dmg ;;
+            x86_64-apple-darwin)      src=("$bundle"/dmg/*.dmg);           name=Wrangl_x64.dmg ;;
+            x86_64-pc-windows-msvc)   src=("$bundle"/nsis/*-setup.exe);    name=Wrangl_x64-setup.exe ;;
+            x86_64-unknown-linux-gnu) src=("$bundle"/appimage/*.AppImage); name=Wrangl_amd64.AppImage ;;
+            *) echo "::error::no fixed name for ${{ matrix.target }}"; exit 1 ;;
+          esac
+          if [ "${#src[@]}" -ne 1 ] || [ ! -f "${src[0]}" ]; then
+            echo "::error::expected one installer, found: ${src[*]}"
+            exit 1
+          fi
+          cp "${src[0]}" "$name"
+          gh release upload "$GITHUB_REF_NAME" "$name" --clobber
+
       # Without the release key: build every installer, skip the updater signatures.
       - name: Build (check only)
         if: env.PUBLISH != 'true'

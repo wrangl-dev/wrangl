@@ -5,6 +5,15 @@ export const GITHUB_REPO_URL = 'https://github.com/wrangl-dev/wrangl';
 export const X_HANDLE = '@usewrangl';
 export const X_URL = `https://x.com/${X_HANDLE.slice(1)}`;
 export const LATEST_RELEASE_URL = `${GITHUB_REPO_URL}/releases/latest`;
+// Each release also carries the installers under these fixed names (see release.yml),
+// so /releases/latest/download/<name> always starts the newest one.
+const LATEST_DOWNLOAD_URL = `${LATEST_RELEASE_URL}/download`;
+export const DOWNLOAD_URLS = {
+  macArm: `${LATEST_DOWNLOAD_URL}/Wrangl_aarch64.dmg`,
+  macIntel: `${LATEST_DOWNLOAD_URL}/Wrangl_x64.dmg`,
+  windows: `${LATEST_DOWNLOAD_URL}/Wrangl_x64-setup.exe`,
+  linux: `${LATEST_DOWNLOAD_URL}/Wrangl_amd64.AppImage`,
+} as const;
 // The docs live on their own Pages project.
 export const DOCS_URL = 'https://wrangl-docs.pages.dev/docs/';
 export const CHANGELOG_URL = `${DOCS_URL}changelog`;

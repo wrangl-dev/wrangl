@@ -53,9 +53,22 @@ const osGuides: Record<OsKey, OsGuide> = {
     ],
     note: (
       <>
-        Wrangl is not notarized yet. If you install from a .dmg downloaded in a browser and macOS
-        will not open it, run <code>xattr -dr com.apple.quarantine "/Applications/Wrangl.app"</code>{' '}
-        once. The command above does this for you.
+        <b>First launch from a downloaded .dmg.</b> Wrangl is not notarized by Apple yet, so macOS
+        says it "could not verify Wrangl is free of malware". That is expected. Allow it once:
+        <ol className="note-steps">
+          <li>
+            Click <b>Done</b> (not Move to Bin).
+          </li>
+          <li>
+            Open <b>System Settings → Privacy &amp; Security</b>.
+          </li>
+          <li>
+            Scroll down to "Wrangl was blocked" and click <b>Open Anyway</b>, then confirm.
+          </li>
+        </ol>
+        After that it opens normally, updates included. Prefer the terminal? Run{' '}
+        <code>xattr -dr com.apple.quarantine "/Applications/Wrangl.app"</code> once. The install
+        command above does this for you.
       </>
     ),
   },
@@ -225,9 +238,9 @@ function OsInstall() {
             </ul>
           </div>
         </div>
-        <p className="note" id="os-note">
+        <div className="note" id="os-note">
           {guide.note}
-        </p>
+        </div>
       </div>
     </div>
   );

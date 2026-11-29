@@ -1,16 +1,16 @@
 import { useEffect, useRef } from 'react';
+import type { Clip } from './clip-dialog';
 
-type FeatureClipProps = {
-  /** Base name in public/features: `<name>.mp4` and `<name>.jpg` (first frame). */
-  name: string;
-  alt: string;
+type FeatureClipProps = Clip & {
+  /** Opens the clip large in the middle of the page. */
+  onOpen: (clip: Clip) => void;
 };
 
 /**
  * A short silent screen recording of the real app, looped like a GIF.
- * With reduced motion the clip stays on its poster frame.
+ * With reduced motion the clip stays on its poster frame. Clicking it opens it full size.
  */
-export function FeatureClip({ name, alt }: FeatureClipProps) {
+export function FeatureClip({ name, alt, onOpen }: FeatureClipProps) {
   const ref = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -39,8 +39,11 @@ export function FeatureClip({ name, alt }: FeatureClipProps) {
           preload="none"
           width={1280}
           height={960}
-          aria-label={alt}
+          aria-hidden="true"
         />
+        <button type="button" className="shot-open" onClick={() => onOpen({ name, alt })}>
+          <span className="sr-only">Show larger: {alt}</span>
+        </button>
       </figure>
     </div>
   );

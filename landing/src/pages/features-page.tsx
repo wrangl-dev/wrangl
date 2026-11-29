@@ -1,4 +1,5 @@
 import { Fragment, type KeyboardEvent, useRef, useState } from 'react';
+import { type Clip, ClipDialog } from '../components/site/clip-dialog';
 import { FeatureClip } from '../components/site/feature-clip';
 import { PoolList } from '../components/site/pool-list';
 import agentData from '../data/acp-agents.json';
@@ -80,54 +81,144 @@ const moreItems = [
   },
 ];
 
-const tools = [
+type Tool = {
+  name: string;
+  mode: 'read' | 'asks you';
+  text: string;
+  /** A recording of an agent answering a plain question with this tool, in public/features. */
+  clip?: Clip;
+};
+
+type ToolGroup = { title: string; tools: Tool[] };
+
+const toolGroups: ToolGroup[] = [
   {
-    name: 'chain_status',
-    mode: 'read',
-    text: 'Chain id, latest block, gas price, and which RPC answered.',
+    title: 'Chain',
+    tools: [
+      {
+        name: 'chain_status',
+        mode: 'read',
+        text: 'Chain id, latest block, gas price, and which RPC answered.',
+      },
+      {
+        name: 'chain_token',
+        mode: 'read',
+        text: 'Name, supply, owner and whether it is renounced, proxy, and mint, pause, upgrade or ownership functions found in the bytecode. Plus price, FDV and top pools.',
+      },
+      {
+        name: 'chain_balance',
+        mode: 'read',
+        text: 'ETH and token balances of any address. Watch-only.',
+      },
+      {
+        name: 'chain_tx',
+        mode: 'read',
+        text: 'A transaction and its receipt: status, from, to, value, gas, method.',
+      },
+      {
+        name: 'chain_new_pools',
+        mode: 'read',
+        text: 'The newest DEX pools with liquidity, 24h volume and buys and sells.',
+      },
+      {
+        name: 'chain_call',
+        mode: 'read',
+        text: 'A raw read-only contract call for anything the others miss.',
+      },
+    ],
   },
   {
-    name: 'chain_token',
-    mode: 'read',
-    text: 'Name, supply, owner and whether it is renounced, proxy, and mint, pause, upgrade or ownership functions found in the bytecode. Plus price, FDV and top pools.',
+    title: 'Research',
+    tools: [
+      {
+        name: 'token_report',
+        mode: 'read',
+        text: 'A full token check in one call: contract facts, burned supply, holders, developer, the main pool’s trading and a list of risk flags. Facts, not advice.',
+      },
+      {
+        name: 'token_search',
+        mode: 'read',
+        text: 'Turns a name or symbol into token and pool addresses.',
+      },
+      {
+        name: 'token_profile',
+        mode: 'read',
+        text: 'Holders and how concentrated they are, the developer’s wallet, socials, honeypot flag and GeckoTerminal score.',
+      },
+      {
+        name: 'pools_trending',
+        mode: 'read',
+        text: 'What is trending right now, over 5 minutes, 1 hour, 6 hours or 24 hours.',
+      },
+      {
+        name: 'pools_top',
+        mode: 'read',
+        text: 'The biggest pools by 24h volume or trades, on the whole chain or one launchpad.',
+      },
+      {
+        name: 'launches',
+        mode: 'read',
+        text: 'The newest pools, on every DEX or on one launchpad such as Pons.',
+      },
+      {
+        name: 'launchpads',
+        mode: 'read',
+        text: 'Every DEX and launchpad on the chain: Pons, Clanker, Virtuals, Uniswap and more.',
+      },
+      {
+        name: 'pool_info',
+        mode: 'read',
+        text: 'One pool in full: age, price, FDV, liquidity, locked liquidity, and buys and sells from 5 minutes to 24 hours.',
+      },
+      {
+        name: 'pool_trades',
+        mode: 'read',
+        text: 'Up to 300 latest trades: the biggest buyers and sellers, whales, bots, a developer selling.',
+      },
+      {
+        name: 'price_chart',
+        mode: 'read',
+        text: 'Price candles by minute, hour or day, with the high, the low and the drop from the high.',
+      },
+      {
+        name: 'pons_launch',
+        mode: 'read',
+        text: 'How a Pons coin launched: creator, bonding curve, how full it is and whether it graduated.',
+      },
+      {
+        name: 'dev_launches',
+        mode: 'read',
+        text: 'Every coin a wallet launched on Pons before. Serial launchers are a common rug sign.',
+      },
+    ],
   },
   {
-    name: 'chain_balance',
-    mode: 'read',
-    text: 'ETH and token balances of any address. Watch-only.',
-  },
-  {
-    name: 'chain_tx',
-    mode: 'read',
-    text: 'A transaction and its receipt: status, from, to, value, gas, method.',
-  },
-  {
-    name: 'chain_new_pools',
-    mode: 'read',
-    text: 'The newest DEX pools with liquidity, 24h volume and buys and sells.',
-  },
-  {
-    name: 'chain_call',
-    mode: 'read',
-    text: 'A raw read-only contract call for anything the others miss.',
-  },
-  { name: 'wallet_address', mode: 'read', text: 'The address you connected, or that none is.' },
-  {
-    name: 'wallet_send_transaction',
-    mode: 'asks you',
-    text: 'Proposes a transaction and waits until you sign or reject it in your wallet.',
-  },
-  {
-    name: 'swap_quote',
-    mode: 'read',
-    text: 'Prices a swap across the chain’s DEXes through KyberSwap: amount out, USD value, price impact, route.',
-  },
-  {
-    name: 'swap_tokens',
-    mode: 'asks you',
-    text: 'Asks you to approve exactly the amount, then to sign the swap. Slippage 0.5% by default, at most 5%.',
+    title: 'Wallet and swap',
+    tools: [
+      { name: 'wallet_address', mode: 'read', text: 'The address you connected, or that none is.' },
+      {
+        name: 'wallet_send_transaction',
+        mode: 'asks you',
+        text: 'Proposes a transaction and waits until you sign or reject it in your wallet.',
+      },
+      {
+        name: 'swap_quote',
+        mode: 'read',
+        text: 'Prices a swap across the chain’s DEXes through KyberSwap: amount out, USD value, price impact, route.',
+      },
+      {
+        name: 'swap_tokens',
+        mode: 'asks you',
+        text: 'Asks you to approve exactly the amount, then to sign the swap. Slippage 0.5% by default, at most 5%.',
+      },
+    ],
   },
 ];
+
+const allTools = toolGroups.flatMap((g) => g.tools);
+const askTools = allTools.filter((t) => t.mode === 'asks you');
+// One string, so the prerendered heading reads as plain text.
+const toolsHeading = `${allTools.length} tools. ${allTools.length - askTools.length} read, ${askTools.length} ask you.`;
 
 const guards = [
   {
@@ -178,6 +269,7 @@ export function FeaturesPage() {
   });
 
   const tab = useFeaturesTab();
+  const [openClip, setOpenClip] = useState<Clip | null>(null);
   // The chain status and pools only start once the Crypto tab has been opened, and keep running.
   const [cryptoStarted, setCryptoStarted] = useState(false);
   if (tab === 'crypto' && !cryptoStarted) setCryptoStarted(true);
@@ -282,7 +374,7 @@ export function FeaturesPage() {
                     <h3>{row.title}</h3>
                     <p>{row.text}</p>
                   </div>
-                  <FeatureClip name={row.clip} alt={row.alt} />
+                  <FeatureClip name={row.clip} alt={row.alt} onOpen={setOpenClip} />
                 </div>
               ))}
             </section>
@@ -358,24 +450,48 @@ export function FeaturesPage() {
 
             <section className="tools" aria-labelledby="tools-title">
               <p className="kicker">Tools every agent gets</p>
-              <h2 id="tools-title">Ten tools. Eight read, two ask you.</h2>
+              <h2 id="tools-title">{toolsHeading}</h2>
+              <p className="sub">
+                You don't name them. Ask in plain words and the agent picks the tool.
+              </p>
               <table className="tool-table">
                 <thead>
                   <tr>
                     <th scope="col">tool</th>
                     <th scope="col">mode</th>
                     <th scope="col">what it returns</th>
+                    <th scope="col">
+                      <span className="sr-only">demo</span>
+                    </th>
                   </tr>
                 </thead>
-                <tbody>
-                  {tools.map((t) => (
-                    <tr key={t.name}>
-                      <td>{t.name}</td>
-                      <td className={t.mode === 'read' ? 'ro' : 'gate'}>{t.mode}</td>
-                      <td>{t.text}</td>
+                {toolGroups.map((g) => (
+                  <tbody key={g.title}>
+                    <tr className="group">
+                      <th scope="colgroup" colSpan={4}>
+                        {g.title}
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
+                    {g.tools.map((t) => (
+                      <tr key={t.name}>
+                        <td>{t.name}</td>
+                        <td className={t.mode === 'read' ? 'ro' : 'gate'}>{t.mode}</td>
+                        <td>{t.text}</td>
+                        <td>
+                          {t.clip && (
+                            <button
+                              type="button"
+                              className="demo"
+                              onClick={() => setOpenClip(t.clip ?? null)}
+                            >
+                              ▶ demo<span className="sr-only">: {t.clip.alt}</span>
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                ))}
               </table>
               <p className="note">Bytecode flags are hints, not an audit. Agents can be wrong.</p>
             </section>
@@ -475,6 +591,7 @@ export function FeaturesPage() {
           </div>
         </section>
       </main>
+      <ClipDialog clip={openClip} onClose={() => setOpenClip(null)} />
     </div>
   );
 }

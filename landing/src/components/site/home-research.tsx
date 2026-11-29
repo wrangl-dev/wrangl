@@ -5,7 +5,7 @@ const ASKS = [
   { prompt: 'Research this token before I buy: 0x…', tool: 'token_report' },
   { prompt: 'What launched on Robinhood Chain in the last hour?', tool: 'chain_new_pools' },
   { prompt: "Who's been selling this token today?", tool: 'pool_trades' },
-  { prompt: 'Watch this pool and tell me if liquidity drops', tool: 'watchlist_add' },
+  { prompt: 'Has this dev launched coins before?', tool: 'dev_launches' },
   { prompt: 'Quote 50 USDG into this token', tool: 'swap_quote' },
   { prompt: 'Show my wallet balance', tool: 'chain_balance' },
 ];

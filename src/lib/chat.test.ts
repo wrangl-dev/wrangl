@@ -145,4 +145,53 @@ describe('chatReducer', () => {
       initialChat,
     );
   });
+
+  it("keeps the agent's options and applies their changes", () => {
+    const model = {
+      id: 'model',
+      name: 'Model',
+      category: 'model',
+      type: 'select',
+      currentValue: 'fast',
+      options: [
+        { value: 'fast', name: 'Fast' },
+        { value: 'smart', name: 'Smart' },
+      ],
+    };
+    const modes = {
+      currentModeId: 'ask',
+      availableModes: [
+        { id: 'ask', name: 'Ask' },
+        { id: 'bypass', name: 'Bypass' },
+      ],
+    };
+    const opened = run({ kind: 'config', options: [model], modes });
+    expect(opened.options).toEqual([model]);
+
+    const changed = chatReducer(opened, {
+      kind: 'update',
+      update: {
+        sessionUpdate: 'config_option_update',
+        configOptions: [{ ...model, currentValue: 'smart' }],
+      } as never,
+    });
+    expect(changed.options[0].currentValue).toBe('smart');
+    expect(changed.items).toEqual([]);
+
+    const switched = chatReducer(changed, {
+      kind: 'update',
+      update: { sessionUpdate: 'current_mode_update', currentModeId: 'bypass' } as never,
+    });
+    expect(switched.modes?.currentModeId).toBe('bypass');
+
+    const gone = chatReducer(switched, { kind: 'exit', message: null });
+    expect(gone.options).toEqual([]);
+    expect(gone.modes).toBeNull();
+  });
+
+  it('an agent without options has none', () => {
+    const opened = run({ kind: 'config', options: null, modes: null });
+    expect(opened.options).toEqual([]);
+    expect(opened.modes).toBeNull();
+  });
 });

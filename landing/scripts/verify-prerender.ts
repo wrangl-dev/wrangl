@@ -28,7 +28,7 @@ const checksByFile: Record<string, (string | RegExp)[]> = {
     '<title>Features — Wrangl</title>',
     'Everything Wrangl does.',
     'Every ACP agent. One window.',
-    'Ten tools. Eight read, two ask you.',
+    '22 tools. 20 read, 2 ask you.',
     'Claude Agent',
     `rel="canonical" href="${SITE_URL}/features/"`,
   ],

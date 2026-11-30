@@ -9,12 +9,15 @@ import {
   chatReducer,
   initialChat,
   sendPrompt,
+  setConfigOption,
+  setMode,
   startChat,
   startLogin,
   stopChat,
 } from './chat';
 import { type ChatRecord, type HistoryApi, historyApi } from './history';
 import type { PtyEvent, SpawnOptions } from './pty';
+import { choicesToRestore, rememberChoice } from './session-config';
 
 /** What the sidebar lists for one chat. */
 export interface ChatMeta {
@@ -56,6 +59,8 @@ export interface ChatApi {
     optionId: string | null,
   ) => Promise<void>;
   authenticate: (sessionId: string, methodId: string) => Promise<void>;
+  setConfigOption: (sessionId: string, configId: string, value: string | boolean) => Promise<void>;
+  setMode: (sessionId: string, modeId: string) => Promise<void>;
   stopChat: (sessionId: string) => Promise<void>;
   startLogin: typeof startLogin;
   history: HistoryApi;
@@ -67,6 +72,8 @@ const realApi: ChatApi = {
   cancelTurn,
   answerPermission,
   authenticate,
+  setConfigOption,
+  setMode,
   stopChat,
   startLogin,
   history: historyApi,
@@ -128,6 +135,12 @@ export class ChatStore {
     }
     this.scheduleSave(id);
     this.changed();
+    // A fresh session starts with the model and effort picked last time for this agent.
+    if (action.kind === 'config' && action.options) {
+      for (const { id: configId, value } of choicesToRestore(entry.meta.agentId, action.options)) {
+        this.withSession(id, (s) => this.api.setConfigOption(s, configId, value));
+      }
+    }
   }
 
   /** Read the saved chats (without their messages). Chats created meanwhile are kept. */
@@ -319,6 +332,20 @@ export class ChatStore {
 
   cancel(id: string) {
     return this.withSession(id, (s) => this.api.cancelTurn(s));
+  }
+
+  /** Change one of the agent's options (model, effort, approval mode, ...). */
+  setOption(id: string, configId: string, value: string | boolean) {
+    const entry = this.entries.get(id);
+    const option = entry?.state.options.find((o) => o.id === configId);
+    if (!entry || !option) return Promise.resolve();
+    rememberChoice(entry.meta.agentId, option, value);
+    return this.withSession(id, (s) => this.api.setConfigOption(s, configId, value));
+  }
+
+  /** Switch the agent's session mode, for agents that use modes instead of a mode option. */
+  setMode(id: string, modeId: string) {
+    return this.withSession(id, (s) => this.api.setMode(s, modeId));
   }
 
   answer(id: string, requestId: string, optionId: string | null) {

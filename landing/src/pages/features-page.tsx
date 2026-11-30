@@ -1,4 +1,6 @@
 import { Fragment, type KeyboardEvent, useRef, useState } from 'react';
+import { type Clip, ClipDialog } from '../components/site/clip-dialog';
+import { FeatureClip } from '../components/site/feature-clip';
 import { PoolList } from '../components/site/pool-list';
 import agentData from '../data/acp-agents.json';
 import { formatBlock, formatGas } from '../lib/chain';
@@ -11,28 +13,77 @@ import { useNewPools } from '../lib/use-new-pools';
 const coreRows = [
   {
     num: '01 · Agents',
+    clip: '01-agents',
+    alt: 'Picking Claude from the agent list in Wrangl',
     title: 'Every ACP agent, one picker',
     text: 'Claude, Codex, Gemini CLI and the rest of the public ACP Registry. Wrangl installs the one you pick (npx, uvx or a native build, checked against its checksum) and starts it in your project.',
   },
   {
     num: '02 · Chat',
+    clip: '02-chat',
+    alt: 'An agent answering in the Wrangl chat with its tool calls',
     title: 'A chat that shows its work',
     text: 'Answers stream in as Markdown. Thoughts, tool calls with their status and the plan appear as the agent works. Stop a turn at any time.',
   },
   {
-    num: '03 · Approvals',
-    title: 'You say yes first',
-    text: 'When an agent wants to run a command or change a file, a card asks you to allow or deny it. Sign-ins that need a terminal open right in the chat.',
+    num: '03 · Models',
+    clip: '03-models',
+    alt: 'Switching the model to Opus and the effort to High, then opening the approval modes',
+    title: 'Pick the model, effort and mode',
+    text: 'Each agent’s own choices sit next to the message box: the model, how hard it thinks, and whether it asks before acting. Wrangl remembers your model and effort for the next chat.',
   },
   {
     num: '04 · Projects',
+    clip: '04-projects',
+    alt: 'Switching between two projects in the Wrangl sidebar',
     title: 'Projects keep their own chats and terminals',
     text: 'Open a folder as a project. Its chats are listed under it, its terminals start in it, and switching projects never stops an agent or a shell.',
   },
   {
     num: '05 · Terminals',
+    clip: '05-terminals',
+    alt: 'Opening the terminal under the chat and running a command',
     title: 'A real terminal, a shortcut away',
     text: 'PowerShell, zsh or bash in tabs under the chat, toggled with Ctrl+`. Hidden terminals keep running.',
+  },
+];
+
+/** The chain tools people ask for most, each recorded from the app with a plain question. */
+const cryptoRows = [
+  {
+    num: '01 · Token check',
+    clip: 't-safe',
+    alt: 'Asked if a token is safe to buy, the agent runs a full token check and test sells',
+    title: 'Is this token safe?',
+    text: 'One question runs the whole check: owner and mint powers in the contract, holders, burned supply, the main pool’s trading and a test sell. Facts and risks, not advice.',
+  },
+  {
+    num: '02 · Launches',
+    clip: 't-launches',
+    alt: 'Asked for the newest Pons launches, the agent lists five with price, liquidity and volume',
+    title: 'See what just launched',
+    text: 'The newest coins on Pons, Clanker, Virtuals or any DEX on the chain, with their age, liquidity, volume and early buys and sells.',
+  },
+  {
+    num: '03 · Trades',
+    clip: 't-sellers',
+    alt: 'Asked who sold the most in a pool, the agent ranks the top sellers',
+    title: 'Find out who is selling',
+    text: 'The latest trades of a pool, ranked by wallet: the biggest sellers and buyers, whales, bots, a developer cashing out.',
+  },
+  {
+    num: '04 · Quotes',
+    clip: 't-quote',
+    alt: 'Asked how much PONS 50 USDG buys, the agent quotes the swap without signing anything',
+    title: 'Price a trade before you make it',
+    text: 'Quotes across the chain’s DEXes through KyberSwap: what you get, the price impact and the route. Nothing is signed.',
+  },
+  {
+    num: '05 · Your wallet',
+    clip: 't-buy',
+    alt: 'Asked to buy PONS, the agent finds no wallet connected and stops before anything is signed',
+    title: 'It stops at your wallet',
+    text: 'Ask it to buy and the agent checks the token and prepares the swap. Nothing moves until you sign in your own wallet.',
   },
 ];
 
@@ -69,54 +120,146 @@ const moreItems = [
   },
 ];
 
-const tools = [
+type Tool = {
+  name: string;
+  mode: 'read' | 'asks you';
+  text: string;
+};
+
+type ToolGroup = { title: string; tools: Tool[] };
+
+const toolGroups: ToolGroup[] = [
   {
-    name: 'chain_status',
-    mode: 'read',
-    text: 'Chain id, latest block, gas price, and which RPC answered.',
+    title: 'Chain',
+    tools: [
+      {
+        name: 'chain_status',
+        mode: 'read',
+        text: 'Chain id, latest block, gas price, and which RPC answered.',
+      },
+      {
+        name: 'chain_token',
+        mode: 'read',
+        text: 'Name, supply, owner and whether it is renounced, proxy, and mint, pause, upgrade or ownership functions found in the bytecode. Plus price, FDV and top pools.',
+      },
+      {
+        name: 'chain_balance',
+        mode: 'read',
+        text: 'ETH and token balances of any address. Watch-only.',
+      },
+      {
+        name: 'chain_tx',
+        mode: 'read',
+        text: 'A transaction and its receipt: status, from, to, value, gas, method.',
+      },
+      {
+        name: 'chain_new_pools',
+        mode: 'read',
+        text: 'The newest DEX pools with liquidity, 24h volume and buys and sells.',
+      },
+      {
+        name: 'chain_call',
+        mode: 'read',
+        text: 'A raw read-only contract call for anything the others miss.',
+      },
+    ],
   },
   {
-    name: 'chain_token',
-    mode: 'read',
-    text: 'Name, supply, owner and whether it is renounced, proxy, and mint, pause, upgrade or ownership functions found in the bytecode. Plus price, FDV and top pools.',
+    title: 'Research',
+    tools: [
+      {
+        name: 'token_report',
+        mode: 'read',
+        text: 'A full token check in one call: contract facts, burned supply, holders, developer, the main pool’s trading and a list of risk flags. Facts, not advice.',
+      },
+      {
+        name: 'token_search',
+        mode: 'read',
+        text: 'Turns a name or symbol into token and pool addresses.',
+      },
+      {
+        name: 'token_profile',
+        mode: 'read',
+        text: 'Holders and how concentrated they are, the developer’s wallet, socials, honeypot flag and GeckoTerminal score.',
+      },
+      {
+        name: 'pools_trending',
+        mode: 'read',
+        text: 'What is trending right now, over 5 minutes, 1 hour, 6 hours or 24 hours.',
+      },
+      {
+        name: 'pools_top',
+        mode: 'read',
+        text: 'The biggest pools by 24h volume or trades, on the whole chain or one launchpad.',
+      },
+      {
+        name: 'launches',
+        mode: 'read',
+        text: 'The newest pools, on every DEX or on one launchpad such as Pons.',
+      },
+      {
+        name: 'launchpads',
+        mode: 'read',
+        text: 'Every DEX and launchpad on the chain: Pons, Clanker, Virtuals, Uniswap and more.',
+      },
+      {
+        name: 'pool_info',
+        mode: 'read',
+        text: 'One pool in full: age, price, FDV, liquidity, locked liquidity, and buys and sells from 5 minutes to 24 hours.',
+      },
+      {
+        name: 'pool_trades',
+        mode: 'read',
+        text: 'Up to 300 latest trades: the biggest buyers and sellers, whales, bots, a developer selling.',
+      },
+      {
+        name: 'price_chart',
+        mode: 'read',
+        text: 'Price candles by minute, hour or day, with the high, the low and the drop from the high.',
+      },
+      {
+        name: 'pons_launch',
+        mode: 'read',
+        text: 'How a Pons coin launched: creator, bonding curve, how full it is and whether it graduated.',
+      },
+      {
+        name: 'dev_launches',
+        mode: 'read',
+        text: 'Every coin a wallet launched on Pons before. Serial launchers are a common rug sign.',
+      },
+    ],
   },
   {
-    name: 'chain_balance',
-    mode: 'read',
-    text: 'ETH and token balances of any address. Watch-only.',
-  },
-  {
-    name: 'chain_tx',
-    mode: 'read',
-    text: 'A transaction and its receipt: status, from, to, value, gas, method.',
-  },
-  {
-    name: 'chain_new_pools',
-    mode: 'read',
-    text: 'The newest DEX pools with liquidity, 24h volume and buys and sells.',
-  },
-  {
-    name: 'chain_call',
-    mode: 'read',
-    text: 'A raw read-only contract call for anything the others miss.',
-  },
-  { name: 'wallet_address', mode: 'read', text: 'The address you connected, or that none is.' },
-  {
-    name: 'wallet_send_transaction',
-    mode: 'asks you',
-    text: 'Proposes a transaction and waits until you sign or reject it in your wallet.',
-  },
-  {
-    name: 'swap_quote',
-    mode: 'read',
-    text: 'Prices a swap across the chain’s DEXes through KyberSwap: amount out, USD value, price impact, route.',
-  },
-  {
-    name: 'swap_tokens',
-    mode: 'asks you',
-    text: 'Asks you to approve exactly the amount, then to sign the swap. Slippage 0.5% by default, at most 5%.',
+    title: 'Wallet and swap',
+    tools: [
+      {
+        name: 'wallet_address',
+        mode: 'read',
+        text: 'The address you connected, or that none is.',
+      },
+      {
+        name: 'wallet_send_transaction',
+        mode: 'asks you',
+        text: 'Proposes a transaction and waits until you sign or reject it in your wallet.',
+      },
+      {
+        name: 'swap_quote',
+        mode: 'read',
+        text: 'Prices a swap across the chain’s DEXes through KyberSwap: amount out, USD value, price impact, route.',
+      },
+      {
+        name: 'swap_tokens',
+        mode: 'asks you',
+        text: 'Asks you to approve exactly the amount, then to sign the swap. Slippage 0.5% by default, at most 5%.',
+      },
+    ],
   },
 ];
+
+const allTools = toolGroups.flatMap((g) => g.tools);
+const askTools = allTools.filter((t) => t.mode === 'asks you');
+// One string, so the prerendered heading reads as plain text.
+const toolsHeading = `${allTools.length} tools. ${allTools.length - askTools.length} read, ${askTools.length} ask you.`;
 
 const guards = [
   {
@@ -136,6 +279,22 @@ const guards = [
     text: "When the agent's turn ends or you disconnect, its waiting proposals are rejected.",
   },
 ];
+
+type FeatureRow = { num: string; clip: string; alt: string; title: string; text: string };
+
+/** Feature rows: the text on one side, a recording of the app on the other. */
+function FeatureRows({ rows, onOpen }: { rows: FeatureRow[]; onOpen: (clip: Clip) => void }) {
+  return rows.map((row) => (
+    <div className="row" key={row.num}>
+      <div>
+        <p className="num">{row.num}</p>
+        <h3>{row.title}</h3>
+        <p>{row.text}</p>
+      </div>
+      <FeatureClip name={row.clip} alt={row.alt} onOpen={onOpen} />
+    </div>
+  ));
+}
 
 function AgentList() {
   return (
@@ -167,6 +326,7 @@ export function FeaturesPage() {
   });
 
   const tab = useFeaturesTab();
+  const [openClip, setOpenClip] = useState<Clip | null>(null);
   // The chain status and pools only start once the Crypto tab has been opened, and keep running.
   const [cryptoStarted, setCryptoStarted] = useState(false);
   if (tab === 'crypto' && !cryptoStarted) setCryptoStarted(true);
@@ -264,15 +424,7 @@ export function FeaturesPage() {
             </section>
 
             <section className="core" aria-label="Core features">
-              {coreRows.map((row) => (
-                <div className="row" key={row.num}>
-                  <div>
-                    <p className="num">{row.num}</p>
-                    <h3>{row.title}</h3>
-                    <p>{row.text}</p>
-                  </div>
-                </div>
-              ))}
+              <FeatureRows rows={coreRows} onOpen={setOpenClip} />
             </section>
 
             <section className="more" aria-labelledby="more-title">
@@ -344,9 +496,16 @@ export function FeaturesPage() {
               </div>
             </section>
 
+            <section className="core" aria-label="What agents do on Robinhood Chain">
+              <FeatureRows rows={cryptoRows} onOpen={setOpenClip} />
+            </section>
+
             <section className="tools" aria-labelledby="tools-title">
               <p className="kicker">Tools every agent gets</p>
-              <h2 id="tools-title">Ten tools. Eight read, two ask you.</h2>
+              <h2 id="tools-title">{toolsHeading}</h2>
+              <p className="sub">
+                You don't name them. Ask in plain words and the agent picks the tool.
+              </p>
               <table className="tool-table">
                 <thead>
                   <tr>
@@ -355,15 +514,22 @@ export function FeaturesPage() {
                     <th scope="col">what it returns</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {tools.map((t) => (
-                    <tr key={t.name}>
-                      <td>{t.name}</td>
-                      <td className={t.mode === 'read' ? 'ro' : 'gate'}>{t.mode}</td>
-                      <td>{t.text}</td>
+                {toolGroups.map((g) => (
+                  <tbody key={g.title}>
+                    <tr className="group">
+                      <th scope="colgroup" colSpan={3}>
+                        {g.title}
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
+                    {g.tools.map((t) => (
+                      <tr key={t.name}>
+                        <td>{t.name}</td>
+                        <td className={t.mode === 'read' ? 'ro' : 'gate'}>{t.mode}</td>
+                        <td>{t.text}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                ))}
               </table>
               <p className="note">Bytecode flags are hints, not an audit. Agents can be wrong.</p>
             </section>
@@ -463,6 +629,7 @@ export function FeaturesPage() {
           </div>
         </section>
       </main>
+      <ClipDialog clip={openClip} onClose={() => setOpenClip(null)} />
     </div>
   );
 }

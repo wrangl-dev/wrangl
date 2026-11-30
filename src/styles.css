@@ -1044,6 +1044,130 @@ button:disabled {
   background: var(--accent);
 }
 
+/* The agent's own choices: model, effort, approval mode. */
+.session-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.composer-bar .agent-trigger,
+.composer-bar .agent-fixed {
+  white-space: nowrap;
+}
+
+.session-more {
+  position: relative;
+}
+
+.session-more summary {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.session-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.session-more summary:hover,
+.session-more[open] summary {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.session-more summary:focus-visible {
+  outline: 1px solid var(--accent);
+}
+
+.session-more-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  display: grid;
+  gap: 8px;
+  min-width: 220px;
+  padding: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.session-more-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.session-more-name {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.session-select,
+.session-toggle {
+  height: 28px;
+  max-width: 150px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: 12px var(--font);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.session-select {
+  appearance: none;
+  padding-right: 22px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--dim) 50%),
+    linear-gradient(135deg, var(--dim) 50%, transparent 50%);
+  background-position:
+    calc(100% - 12px) 12px,
+    calc(100% - 8px) 12px;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+}
+
+.session-select option {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.session-select:hover,
+.session-toggle:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.session-select:focus-visible,
+.session-toggle:focus-visible {
+  outline: 1px solid var(--accent);
+}
+
+.session-toggle[aria-pressed="true"] {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.session-select[data-warn] {
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+  color: var(--danger);
+}
+
 .agent-fixed {
   padding: 0 4px;
   color: var(--muted);

@@ -477,3 +477,81 @@ async fn mentioned_files_reach_the_agent_as_resource_links() {
     .await;
     sessions.stop(&id);
 }
+
+#[tokio::test]
+async fn config_options_arrive_on_open_and_change_on_request() {
+    let Some(line) = fake_agent(&[("FAKE_CONFIG", "1")]) else {
+        eprintln!("node not found; skipping");
+        return;
+    };
+    let sessions = AgentSessions::default();
+    let (id, mut rx) = start(&sessions, line);
+    let mut seen = vec![];
+    let AgentEvent::Config { options, modes } = next_matching(&mut rx, &mut seen, |e| {
+        matches!(e, AgentEvent::Config { .. })
+    })
+    .await
+    else {
+        unreachable!()
+    };
+    assert_eq!(options[0]["id"], "model");
+    assert_eq!(options[0]["currentValue"], "fast");
+    assert_eq!(modes["currentModeId"], "ask");
+    assert_eq!(modes["availableModes"][1]["id"], "bypass");
+
+    sessions
+        .set_config(&id, "model".into(), &Value::String("smart".into()))
+        .unwrap();
+    let changed = next_matching(&mut rx, &mut seen, |e| {
+        matches!(e, AgentEvent::Update { update } if update["sessionUpdate"] == "config_option_update")
+    })
+    .await;
+    let AgentEvent::Update { update } = changed else {
+        unreachable!()
+    };
+    assert_eq!(update["configOptions"][0]["currentValue"], "smart");
+
+    sessions.set_mode(&id, "bypass".into()).unwrap();
+    let switched = next_matching(&mut rx, &mut seen, |e| {
+        matches!(e, AgentEvent::Update { update } if update["sessionUpdate"] == "current_mode_update")
+    })
+    .await;
+    let AgentEvent::Update { update } = switched else {
+        unreachable!()
+    };
+    assert_eq!(update["currentModeId"], "bypass");
+
+    // An option the agent does not have is reported, and the session keeps working.
+    sessions
+        .set_config(&id, "nope".into(), &Value::String("x".into()))
+        .unwrap();
+    next_matching(&mut rx, &mut seen, |e| {
+        matches!(e, AgentEvent::Error { .. })
+    })
+    .await;
+    assert!(sessions
+        .set_config(&id, "model".into(), &Value::Null)
+        .is_err());
+    sessions.stop(&id);
+}
+
+#[tokio::test]
+async fn an_agent_without_options_reports_none() {
+    let Some(line) = fake_agent(&[]) else {
+        eprintln!("node not found; skipping");
+        return;
+    };
+    let sessions = AgentSessions::default();
+    let (id, mut rx) = start(&sessions, line);
+    let mut seen = vec![];
+    let AgentEvent::Config { options, modes } = next_matching(&mut rx, &mut seen, |e| {
+        matches!(e, AgentEvent::Config { .. })
+    })
+    .await
+    else {
+        unreachable!()
+    };
+    assert!(options.is_null());
+    assert!(modes.is_null());
+    sessions.stop(&id);
+}

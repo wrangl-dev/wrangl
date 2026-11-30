@@ -15,6 +15,8 @@ function fakeApi(saved: ChatRecord[] = []) {
     sendPrompt: vi.fn(async () => {}),
     cancelTurn: vi.fn(async () => {}),
     answerPermission: vi.fn(async () => {}),
+    setConfigOption: vi.fn(async () => {}),
+    setMode: vi.fn(async () => {}),
     authenticate: vi.fn(async () => {}),
     stopChat: vi.fn(async () => {}),
     startLogin: vi.fn(async () => 'pty'),
@@ -334,5 +336,85 @@ describe('ChatStore history', () => {
     await store.signIn(id, 'login');
     expect(api.authenticate).toHaveBeenCalledTimes(1);
     expect(api.sendPrompt).not.toHaveBeenCalled();
+  });
+
+  it('changes an option and starts the next chat with the same model, never with bypass', async () => {
+    localStorage.clear();
+    const { api, pushes } = fakeApi();
+    const store = new ChatStore(api);
+    const options = (model: string, mode: string) => [
+      {
+        id: 'model',
+        name: 'Model',
+        category: 'model',
+        type: 'select',
+        currentValue: model,
+        options: [
+          { value: 'fast', name: 'Fast' },
+          { value: 'smart', name: 'Smart' },
+        ],
+      },
+      {
+        id: 'mode',
+        name: 'Mode',
+        category: 'mode',
+        type: 'select',
+        currentValue: mode,
+        options: [
+          { value: 'ask', name: 'Ask' },
+          { value: 'bypass', name: 'Bypass' },
+        ],
+      },
+    ];
+
+    const first = store.create('A', 'claude', 'Claude');
+    store.start(first, '/work/a');
+    await vi.waitFor(() => expect(pushes.has('s1:claude:/work/a')).toBe(true));
+    pushes.get('s1:claude:/work/a')?.({
+      kind: 'config',
+      options: options('fast', 'ask'),
+      modes: null,
+    });
+    expect(api.setConfigOption).not.toHaveBeenCalled();
+
+    await store.setOption(first, 'model', 'smart');
+    await store.setOption(first, 'mode', 'bypass');
+    expect(api.setConfigOption).toHaveBeenCalledWith('s1:claude:/work/a', 'model', 'smart');
+    expect(api.setConfigOption).toHaveBeenCalledWith('s1:claude:/work/a', 'mode', 'bypass');
+    vi.mocked(api.setConfigOption).mockClear();
+
+    const second = store.create('A', 'claude', 'Claude');
+    store.start(second, '/work/a');
+    await vi.waitFor(() => expect(pushes.has('s2:claude:/work/a')).toBe(true));
+    pushes.get('s2:claude:/work/a')?.({
+      kind: 'config',
+      options: options('fast', 'ask'),
+      modes: null,
+    });
+    await vi.waitFor(() =>
+      expect(api.setConfigOption).toHaveBeenCalledWith('s2:claude:/work/a', 'model', 'smart'),
+    );
+    expect(api.setConfigOption).toHaveBeenCalledTimes(1);
+
+    // Another agent does not get Claude's model.
+    const codex = store.create('A', 'codex', 'Codex');
+    store.start(codex, '/work/a');
+    await vi.waitFor(() => expect(pushes.has('s3:codex:/work/a')).toBe(true));
+    pushes.get('s3:codex:/work/a')?.({
+      kind: 'config',
+      options: options('fast', 'ask'),
+      modes: null,
+    });
+    expect(api.setConfigOption).toHaveBeenCalledTimes(1);
+  });
+
+  it('switches modes for agents that use modes', async () => {
+    const { api, pushes } = fakeApi();
+    const store = new ChatStore(api);
+    const id = store.create('A', 'gemini', 'Gemini');
+    store.start(id, '/work/a');
+    await vi.waitFor(() => expect(pushes.has('s1:gemini:/work/a')).toBe(true));
+    await store.setMode(id, 'yolo');
+    expect(api.setMode).toHaveBeenCalledWith('s1:gemini:/work/a', 'yolo');
   });
 });

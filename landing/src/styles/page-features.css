@@ -180,32 +180,31 @@
   color: var(--muted);
 }
 
-:where(.page-features) .shot {
-  perspective: 1200px;
-}
-
 :where(.page-features) .shot figure {
+  position: relative;
   margin: 0;
   border: 1px solid var(--line-strong);
   border-radius: 10px;
   overflow: hidden;
   background: #0d0d0d;
-  transform: rotateY(-7deg) rotateX(4deg);
-  transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
   box-shadow:
     0 40px 80px -30px rgba(0, 0, 0, 0.9),
     0 1px 0 rgba(255, 255, 255, 0.05) inset;
+  transition:
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-:where(.page-features) .row:nth-child(even) .shot figure {
-  transform: rotateY(7deg) rotateX(4deg);
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where(.page-features) .shot figure:hover {
+    transform: translateY(-6px) scale(1.03);
+    box-shadow:
+      0 60px 100px -30px rgba(0, 0, 0, 0.95),
+      0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  }
 }
 
-:where(.page-features) .shot figure:hover {
-  transform: none !important;
-}
-
-:where(.page-features) .shot img {
+:where(.page-features) .shot video {
   display: block;
   width: 100%;
   height: auto;
@@ -213,10 +212,96 @@
   object-fit: cover;
 }
 
-@media (max-width: 899px) {
-  :where(.page-features) .shot figure,
-  :where(.page-features) .row:nth-child(even) .shot figure {
+/* The whole clip is the button that opens it large. */
+:where(.page-features) .shot-open {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: zoom-in;
+  border-radius: inherit;
+}
+
+:where(.page-features) .shot-open:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -2px;
+}
+
+/* ---------- clip shown large ---------- */
+:where(.page-features) .clip-dialog {
+  width: min(1200px, 94vw);
+  max-width: none;
+  max-height: 94vh;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: #0d0d0d;
+  overflow: visible;
+}
+
+:where(.page-features) .clip-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.82);
+}
+
+:where(.page-features) .clip-dialog[open] {
+  animation: clip-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes clip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
     transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.page-features) .clip-dialog[open] {
+    animation: none;
+  }
+}
+
+:where(.page-features) .clip-dialog video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(94vh - 2px);
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+:where(.page-features) .clip-close {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: #1a1a1a;
+  color: var(--text);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+:where(.page-features) .clip-close:hover {
+  background: #262626;
+}
+
+:where(.page-features) .clip-close:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  :where(.page-features) .clip-close {
+    top: 6px;
+    right: 6px;
   }
 }
 
@@ -366,6 +451,14 @@
   white-space: nowrap;
   font-family: var(--mono);
   font-size: 12px;
+}
+
+:where(.page-features) .tool-table .group th {
+  padding: 28px 0 10px;
+  border-bottom: 1px solid var(--line-strong);
+  font: 600 13px var(--sans);
+  color: var(--text);
+  letter-spacing: 0.02em;
 }
 
 :where(.page-features) .ro {

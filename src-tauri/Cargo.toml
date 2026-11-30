@@ -1,6 +1,6 @@
 [package]
 name = "wrangl"
-version = "0.2.2"
+version = "0.3.0"
 description = "The agent terminal for Robinhood Chain"
 license = "MIT"
 edition = "2021"

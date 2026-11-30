@@ -8,6 +8,14 @@ description: What changed in each Wrangl release.
 
 Releases are listed on [GitHub](https://github.com/wrangl-dev/wrangl/releases) with their files.
 
+## 0.3.0 (2026-11-30)
+
+- **Chat:** pick the agent's model, thinking effort and approval mode next to the message box, the way the agent offers them (for Claude Agent: Sonnet or Opus, Low to Max, Manual to Bypass permissions). Other options sit under the ⋯ button. A new chat starts with the model and effort you picked last; the approval mode always starts at the agent's default.
+- **Chat:** the options show as soon as a new chat opens, before the first message.
+- **Approvals:** an approval card closes once you answer it or the agent moves on, and a question the agent already dropped no longer shows an error.
+- **Projects:** removing a project asks first, and says how many chats go with it. The folder stays on disk.
+- **Website:** the features page shows the app at work, with clips you can open large, and lists all 22 Robinhood Chain tools.
+
 ## 0.2.2 (2026-11-29)
 
 - **Agents:** agents that run through `npx` or `uvx` (Codex and others) now start when Wrangl is opened from the Dock or Finder. Wrangl reads your shell's PATH, so Node from nvm, Homebrew or `~/.local/bin` is found.

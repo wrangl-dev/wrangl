@@ -1,6 +1,7 @@
 import { diffsIn, type FileDiff } from './diff';
 import { call, createChannel } from './ipc';
 import type { PtyEvent } from './pty';
+import type { ConfigOption, ModeState } from './session-config';
 
 /** What a chat session sends, mirroring `AgentEvent` in `src-tauri/src/agents/session.rs`. */
 export type AgentEvent =
@@ -9,6 +10,7 @@ export type AgentEvent =
   | { kind: 'update'; update: SessionUpdate }
   | { kind: 'permission'; requestId: string; toolCall: ToolCallInfo; options: PermissionOption[] }
   | { kind: 'session'; agentSessionId: string; resumed: boolean }
+  | { kind: 'config'; options: ConfigOption[] | null; modes: ModeState | null }
   | { kind: 'turnEnd'; stopReason: string }
   | { kind: 'error'; message: string }
   | { kind: 'exit'; message: string | null };
@@ -68,6 +70,10 @@ export interface ChatState {
   busy: boolean;
   permission: { requestId: string; toolCall: ToolCallInfo; options: PermissionOption[] } | null;
   auth: { methods: AuthMethod[]; message: string } | null;
+  /** What the running agent lets the user choose: model, effort, approval mode, ... */
+  options: ConfigOption[];
+  /** The agent's older session modes, or null. */
+  modes: ModeState | null;
 }
 
 export const initialChat: ChatState = {
@@ -76,6 +82,8 @@ export const initialChat: ChatState = {
   busy: false,
   permission: null,
   auth: null,
+  options: [],
+  modes: null,
 };
 
 export type ChatAction =
@@ -176,8 +184,24 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         permission: null,
         auth: { methods: action.methods, message: action.message },
       };
-    case 'update':
+    case 'config':
+      return { ...state, options: action.options ?? [], modes: action.modes };
+    case 'update': {
+      const u = action.update as {
+        sessionUpdate: string;
+        configOptions?: ConfigOption[];
+        currentModeId?: string;
+      };
+      if (u.sessionUpdate === 'config_option_update') {
+        return { ...state, options: u.configOptions ?? state.options };
+      }
+      if (u.sessionUpdate === 'current_mode_update') {
+        return state.modes && u.currentModeId
+          ? { ...state, modes: { ...state.modes, currentModeId: u.currentModeId } }
+          : state;
+      }
       return { ...state, items: applyUpdate(state.items, action.update) };
+    }
     case 'permission':
       return {
         ...state,
@@ -209,6 +233,8 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         phase: 'exited',
         busy: false,
         permission: null,
+        options: [],
+        modes: null,
         items: action.message
           ? [...state.items, { type: 'note', text: action.message, tone: 'error' }]
           : state.items,
@@ -235,6 +261,11 @@ export const sendPrompt = (sessionId: string, text: string, files: string[] = []
 export const cancelTurn = (sessionId: string) => call<void>('agent_cancel', { sessionId });
 export const answerPermission = (sessionId: string, requestId: string, optionId: string | null) =>
   call<void>('agent_permission', { sessionId, requestId, optionId });
+/** Change one of the agent's options; `value` is a choice id, or a bool for an on/off option. */
+export const setConfigOption = (sessionId: string, configId: string, value: string | boolean) =>
+  call<void>('agent_set_config', { sessionId, configId, value });
+export const setMode = (sessionId: string, modeId: string) =>
+  call<void>('agent_set_mode', { sessionId, modeId });
 export const authenticate = (sessionId: string, methodId: string) =>
   call<void>('agent_authenticate', { sessionId, methodId });
 export const stopChat = (sessionId: string) => call<void>('agent_stop', { sessionId });

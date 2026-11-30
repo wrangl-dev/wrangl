@@ -54,6 +54,14 @@ vi.mock('../lib/chat', async (orig) => ({
     calls.push({ cmd: 'cancel', args });
     return Promise.resolve();
   },
+  setConfigOption: (...args: unknown[]) => {
+    calls.push({ cmd: 'config', args });
+    return Promise.resolve();
+  },
+  setMode: (...args: unknown[]) => {
+    calls.push({ cmd: 'mode', args });
+    return Promise.resolve();
+  },
   stopChat: (...args: unknown[]) => {
     calls.push({ cmd: 'stop', args });
     return Promise.resolve();
@@ -217,6 +225,96 @@ describe('ChatHome', () => {
     fireEvent.keyDown(box, { key: 'Enter' });
     await vi.waitFor(() => expect(calls.some((c) => c.cmd === 'prompt')).toBe(true));
     expect(calls.filter((c) => c.cmd === 'start')).toHaveLength(2);
+  });
+
+  it("shows the agent's model and mode and sends a change", async () => {
+    render(<Harness project={project} />);
+    await screen.findByRole('button', { name: /Fake Agent/ });
+    const box = screen.getByRole('textbox', { name: 'Message' });
+    fireEvent.change(box, { target: { value: 'hi' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await vi.waitFor(() => expect(calls.some((c) => c.cmd === 'prompt')).toBe(true));
+    expect(screen.queryByRole('combobox', { name: 'Model' })).not.toBeInTheDocument();
+
+    act(() =>
+      push({
+        kind: 'config',
+        options: [
+          {
+            id: 'model',
+            name: 'Model',
+            category: 'model',
+            type: 'select',
+            currentValue: 'fast',
+            options: [
+              { value: 'fast', name: 'Fast' },
+              { value: 'smart', name: 'Smart' },
+            ],
+          },
+        ],
+        modes: {
+          currentModeId: 'ask',
+          availableModes: [
+            { id: 'ask', name: 'Ask first' },
+            { id: 'bypassPermissions', name: 'Bypass permissions' },
+          ],
+        },
+      }),
+    );
+    const model = screen.getByRole('combobox', { name: 'Model' });
+    expect(model).toHaveValue('fast');
+    fireEvent.change(model, { target: { value: 'smart' } });
+    await vi.waitFor(() =>
+      expect(calls.find((c) => c.cmd === 'config')?.args).toEqual(['session-1', 'model', 'smart']),
+    );
+
+    const mode = screen.getByRole('combobox', { name: 'Mode' });
+    expect(mode).not.toHaveAttribute('data-warn');
+    act(() =>
+      push({
+        kind: 'update',
+        update: {
+          sessionUpdate: 'current_mode_update',
+          currentModeId: 'bypassPermissions',
+        } as never,
+      }),
+    );
+    expect(mode).toHaveValue('bypassPermissions');
+    expect(mode).toHaveAttribute('data-warn');
+    fireEvent.change(mode, { target: { value: 'ask' } });
+    await vi.waitFor(() =>
+      expect(calls.find((c) => c.cmd === 'mode')?.args).toEqual(['session-1', 'ask']),
+    );
+  });
+
+  it('a new chat starts its agent at once, so its options show before any message', async () => {
+    const { unmount } = render(<Harness project={project} />);
+    await screen.findByRole('button', { name: /Fake Agent/ });
+    await vi.waitFor(() => expect(calls.map((c) => c.cmd)).toEqual(['start']));
+    act(() =>
+      push({
+        kind: 'config',
+        options: [
+          {
+            id: 'mode',
+            name: 'Mode',
+            category: 'mode',
+            type: 'select',
+            currentValue: 'default',
+            options: [
+              { value: 'default', name: 'Default' },
+              { value: 'bypassPermissions', name: 'Bypass Permissions' },
+            ],
+          },
+        ],
+        modes: null,
+      }),
+    );
+    expect(screen.getByRole('combobox', { name: 'Mode' })).toHaveValue('default');
+
+    // Leaving without a message closes the chat and its agent.
+    unmount();
+    await vi.waitFor(() => expect(calls.map((c) => c.cmd)).toContain('stop'));
   });
 
   it('cannot send without a project', async () => {

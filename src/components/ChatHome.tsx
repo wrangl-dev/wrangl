@@ -21,6 +21,7 @@ import { AgentPicker } from './AgentPicker';
 import { ChatThread } from './ChatThread';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
+import { SessionControls } from './SessionControls';
 
 /** Starting points for a chat; clicking one fills the composer. */
 export const SUGGESTIONS = [
@@ -124,6 +125,24 @@ export function ChatHome({
   const pickedAgent = agents.find((a) => a.id === (chat?.meta.agentId ?? agentId)) ?? null;
   const agentName = chat?.meta.agentName ?? pickedAgent?.name ?? 'Agent';
   const started = state.items.length > 0;
+
+  // Start the agent as soon as a new chat opens, so its model, effort and approval mode can be
+  // picked before the first message. A chat left without a message is closed with its agent.
+  const pendingRef = useRef<string | null>(null);
+  pendingRef.current = pendingChatId;
+  useEffect(() => {
+    if (chatId || pendingChatId || !project || !pickedAgent) return;
+    const created = store.create(project.id, pickedAgent.id, pickedAgent.name);
+    setPendingChatId(created);
+    store.start(created, project.path);
+  }, [chatId, pendingChatId, project, pickedAgent, store]);
+  useEffect(
+    () => () => {
+      const pending = pendingRef.current;
+      if (pending && store.isEmpty(pending)) store.remove(pending);
+    },
+    [store],
+  );
 
   const choose = (id: string) => {
     setAgentId(id);
@@ -278,6 +297,14 @@ export function ChatHome({
               selectedId={chat?.meta.agentId ?? agentId}
               onSelect={choose}
               onRetry={() => load(true)}
+            />
+          )}
+          {chat && (
+            <SessionControls
+              options={state.options}
+              modes={state.modes}
+              onOption={(configId, value) => store.setOption(chat.meta.id, configId, value)}
+              onMode={(modeId) => store.setMode(chat.meta.id, modeId)}
             />
           )}
           <span className="composer-hint">{hint}</span>

@@ -3,6 +3,7 @@ import { ChainTicker } from '../components/site/chain-ticker';
 import { HeroChainCanvas } from '../components/site/hero-chain-canvas';
 import { HeroStage } from '../components/site/hero-stage';
 import { HomeInstall } from '../components/site/home-install';
+import { AgentsSection, AskSection, SignSection } from '../components/site/home-research';
 import { PoolList } from '../components/site/pool-list';
 import { TokenCa } from '../components/site/token-ca';
 import {
@@ -94,42 +95,11 @@ export function HomePage() {
           </div>
         </section>
 
-        <section className="block" id="install" aria-labelledby="install-title">
-          <div className="wrap install">
-            <div>
-              <p className="kicker">Install</p>
-              <h2 id="install-title">One line. Or the installer.</h2>
-              <p className="sub">
-                The script downloads the latest release from GitHub and installs it for your user,
-                no admin rights needed. The app then updates itself.
-              </p>
-              <div className="dl-row">
-                <a className="btn" href={DOWNLOAD_URLS.macArm}>
-                  macOS Apple silicon
-                </a>
-                <a className="btn" href={DOWNLOAD_URLS.macIntel}>
-                  macOS Intel
-                </a>
-                <a className="btn" href={DOWNLOAD_URLS.windows}>
-                  Windows .exe
-                </a>
-                <a className="btn" href={DOWNLOAD_URLS.linux}>
-                  Linux AppImage
-                </a>
-              </div>
-            </div>
-            <HomeInstall />
-            <div className="howto">
-              <a className="btn btn-primary" href="/install/">
-                How to install →
-              </a>
-              <span>
-                Step by step for macOS, Windows and Linux, plus Robinhood Chain RPC and wallet
-                setup.
-              </span>
-            </div>
-          </div>
-        </section>
+        <AskSection />
+
+        <AgentsSection />
+
+        <SignSection />
 
         <section className="block" id="flagship" aria-labelledby="flag-title">
           <div className="wrap">
@@ -271,6 +241,43 @@ export function HomePage() {
               <a className="btn" href="/features/">
                 All features →
               </a>
+            </div>
+          </div>
+        </section>
+
+        <section className="block" id="install" aria-labelledby="install-title">
+          <div className="wrap install">
+            <div>
+              <p className="kicker">Install</p>
+              <h2 id="install-title">One line. Or the installer.</h2>
+              <p className="sub">
+                The script downloads the latest release from GitHub and installs it for your user,
+                no admin rights needed. The app then updates itself.
+              </p>
+              <div className="dl-row">
+                <a className="btn" href={DOWNLOAD_URLS.macArm}>
+                  macOS Apple silicon
+                </a>
+                <a className="btn" href={DOWNLOAD_URLS.macIntel}>
+                  macOS Intel
+                </a>
+                <a className="btn" href={DOWNLOAD_URLS.windows}>
+                  Windows .exe
+                </a>
+                <a className="btn" href={DOWNLOAD_URLS.linux}>
+                  Linux AppImage
+                </a>
+              </div>
+            </div>
+            <HomeInstall />
+            <div className="howto">
+              <a className="btn btn-primary" href="/install/">
+                How to install →
+              </a>
+              <span>
+                Step by step for macOS, Windows and Linux, plus Robinhood Chain RPC and wallet
+                setup.
+              </span>
             </div>
           </div>
         </section>

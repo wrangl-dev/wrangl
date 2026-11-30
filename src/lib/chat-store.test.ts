@@ -90,6 +90,26 @@ describe('ChatStore', () => {
     expect(store.busy(one)).toBe(true);
   });
 
+  it('answering a permission closes its card before the answer goes out', async () => {
+    const { api, pushes } = fakeApi();
+    const store = new ChatStore(api);
+    const id = store.create('A', 'claude', 'Claude');
+    await store.send(id, 'go', '/a');
+    pushes.get('s1:claude:/a')?.({
+      kind: 'permission',
+      requestId: 'r1',
+      toolCall: { toolCallId: 't1', title: 'Run ls' },
+      options: [{ optionId: 'allow', name: 'Allow', kind: 'allow_once' }],
+    });
+    expect(store.get(id)?.state.permission?.requestId).toBe('r1');
+
+    const answering = store.answer(id, 'r1', 'allow');
+    expect(store.get(id)?.state.permission).toBeNull();
+    await answering;
+    expect(api.answerPermission).toHaveBeenCalledWith('s1:claude:/a', 'r1', 'allow');
+    expect(store.get(id)?.state.items.some((i) => i.type === 'note')).toBe(false);
+  });
+
   it('notifies subscribers and stops agents when chats or projects close', async () => {
     const { api } = fakeApi();
     const store = new ChatStore(api);

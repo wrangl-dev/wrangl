@@ -259,12 +259,15 @@ impl AgentSessions {
         let handle = sessions
             .get(id)
             .ok_or_else(|| format!("no chat session {id}"))?;
-        let waiting = handle
-            .permissions
-            .lock()
-            .remove(request_id)
-            .ok_or_else(|| format!("no open permission request {request_id}"))?;
-        let _ = waiting.send(option_id);
+        // A request that is gone was answered already or withdrawn when the turn ended or was
+        // stopped. Nothing waits for it any more, so a late answer (a second click, a card the
+        // chat still showed) is not an error.
+        match handle.permissions.lock().remove(request_id) {
+            Some(waiting) => {
+                let _ = waiting.send(option_id);
+            }
+            None => log::info!("[agents] {id}: permission request {request_id} is already closed"),
+        }
         Ok(())
     }
 
@@ -377,6 +380,14 @@ async fn run(
     let on_update = Arc::clone(&emit);
     let on_permission = Arc::clone(&emit);
     let main = Arc::clone(&emit);
+    let open_permissions = Arc::clone(&permissions);
+    // Refuse every question still open: after a cancel ACP wants each answered as cancelled,
+    // and once a turn is over nobody can answer them.
+    let close_permissions = move || {
+        for (_, waiting) in open_permissions.lock().drain() {
+            let _ = waiting.send(None);
+        }
+    };
 
     Client
         .builder()
@@ -518,6 +529,7 @@ async fn run(
                         loop {
                             tokio::select! {
                                 done = &mut turn => {
+                                    close_permissions();
                                     match done {
                                         Ok(r) => main(AgentEvent::TurnEnd { stop_reason: to_json(&r.stop_reason) }),
                                         // Some agents only ask for a sign-in once a prompt needs the model.
@@ -532,6 +544,7 @@ async fn run(
                                 next = commands.recv() => match next {
                                     Some(Command::Cancel) => {
                                         cx.send_notification(CancelNotification::new(session_id.clone()))?;
+                                        close_permissions();
                                     }
                                     Some(Command::Prompt(..)) => main(AgentEvent::Error {
                                         message: "wait for the current answer, or stop it first".into(),

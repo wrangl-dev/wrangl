@@ -349,6 +349,8 @@ export class ChatStore {
   }
 
   answer(id: string, requestId: string, optionId: string | null) {
+    // Close the card first: a second click on it would answer a request that is gone.
+    this.dispatch(id, { kind: 'answered', requestId });
     return this.withSession(id, (s) => this.api.answerPermission(s, requestId, optionId));
   }
 

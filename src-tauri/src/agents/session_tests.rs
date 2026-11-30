@@ -121,10 +121,8 @@ async fn a_prompt_streams_asks_permission_and_ends_the_turn() {
     };
     assert_eq!(stop_reason, Value::from("end_turn"));
 
-    assert!(
-        sessions.respond_permission(&id, &request_id, None).is_err(),
-        "a request is answered once"
-    );
+    // A second answer (a double click, a card still on screen) finds nothing and is no error.
+    sessions.respond_permission(&id, &request_id, None).unwrap();
     sessions.stop(&id);
     next_matching(&mut rx, &mut seen, |e| matches!(e, AgentEvent::Exit { .. })).await;
     assert!(sessions.is_empty());
@@ -174,6 +172,57 @@ async fn refusing_permission_and_cancelling_a_turn() {
         unreachable!()
     };
     assert_eq!(stop_reason, Value::from("cancelled"));
+    sessions.stop(&id);
+}
+
+#[tokio::test]
+async fn stopping_a_turn_withdraws_its_open_question() {
+    let Some(line) = fake_agent(&[]) else {
+        return;
+    };
+    let sessions = AgentSessions::default();
+    let (id, mut rx) = start(&sessions, line);
+    let mut seen = vec![];
+    next_matching(
+        &mut rx,
+        &mut seen,
+        |e| matches!(e, AgentEvent::Status { state } if state == "ready"),
+    )
+    .await;
+
+    sessions.prompt(&id, "go".into(), vec![]).unwrap();
+    let AgentEvent::Permission { request_id, .. } = next_matching(&mut rx, &mut seen, |e| {
+        matches!(e, AgentEvent::Permission { .. })
+    })
+    .await
+    else {
+        unreachable!()
+    };
+    // Stop while the card is open: the agent gets its question answered as cancelled and ends.
+    sessions.cancel(&id).unwrap();
+    next_matching(&mut rx, &mut seen, |e| {
+        chunk_text(e) == Some("chose cancelled")
+    })
+    .await;
+    let AgentEvent::TurnEnd { stop_reason } = next_matching(&mut rx, &mut seen, |e| {
+        matches!(e, AgentEvent::TurnEnd { .. })
+    })
+    .await
+    else {
+        unreachable!()
+    };
+    assert_eq!(stop_reason, Value::from("cancelled"));
+
+    // A late click on that card is not an error.
+    sessions
+        .respond_permission(&id, &request_id, Some("allow".into()))
+        .unwrap();
+    assert!(
+        sessions
+            .respond_permission("nope", &request_id, None)
+            .is_err(),
+        "an unknown chat is still an error"
+    );
     sessions.stop(&id);
 }
 

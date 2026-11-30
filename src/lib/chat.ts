@@ -91,6 +91,8 @@ export type ChatAction =
   | { kind: 'sent'; text: string; files?: string[] }
   /** The last message goes out again after a sign-in; it is already in the thread. */
   | { kind: 'resent' }
+  /** The user answered the open permission card; it closes at once. */
+  | { kind: 'answered'; requestId: string }
   | { kind: 'reset' }
   | { kind: 'restored'; items: ChatItem[] }
   | { kind: 'note'; text: string; tone: 'info' | 'error' };
@@ -151,6 +153,17 @@ function applyUpdate(items: ChatItem[], u: SessionUpdate): ChatItem[] {
   }
 }
 
+/** The agent finished the tool call the card asks about, so the question is over. */
+function settles(permission: ChatState['permission'], u: SessionUpdate): boolean {
+  if (!permission || u.sessionUpdate !== 'tool_call_update') return false;
+  const t = u as ToolCallInfo;
+  return (
+    t.toolCallId !== undefined &&
+    t.toolCallId === permission.toolCall.toolCallId &&
+    (t.status === 'completed' || t.status === 'failed')
+  );
+}
+
 /** Fold one event into the chat. Pure, so the chat can be tested without an agent. */
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.kind) {
@@ -200,8 +213,16 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           ? { ...state, modes: { ...state.modes, currentModeId: u.currentModeId } }
           : state;
       }
-      return { ...state, items: applyUpdate(state.items, action.update) };
+      return {
+        ...state,
+        items: applyUpdate(state.items, action.update),
+        permission: settles(state.permission, action.update) ? null : state.permission,
+      };
     }
+    case 'answered':
+      return state.permission?.requestId === action.requestId
+        ? { ...state, permission: null }
+        : state;
     case 'permission':
       return {
         ...state,
